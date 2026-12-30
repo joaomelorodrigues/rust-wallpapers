@@ -88,6 +88,8 @@ impl Preview {
     pub fn new(kind: &Kind, hour: f64) -> Self {
         let mut scene = (kind.make)(CARD.0, CARD.1);
         scene.settle(hour);
+        // There is a picture from the start: where nothing is to move, it is the only one.
+        scene.tick(hour, 0.);
         Preview { scene, ahead: 0. }
     }
 

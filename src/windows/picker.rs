@@ -150,7 +150,7 @@ fn make() {
         AdjustWindowRectExForDpi(&mut size, style, 0, 0, dpi);
         let (w, h) = (size.right - size.left, size.bottom - size.top);
         let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
-        let window = CreateWindowExW(0, CLASS, w!("Pixel Valley"), style, x, y.max(0), w, h, null_mut(), null_mut(), program, null());
+        let window = CreateWindowExW(0, CLASS, w!("Pixel Valley"), style, x.max(0), y.max(0), w, h, null_mut(), null_mut(), program, null());
         if window.is_null() {
             return;
         }

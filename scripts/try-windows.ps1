@@ -8,7 +8,9 @@ Add-Type @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public static class Win {
   public delegate bool Each(IntPtr w, IntPtr l);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+  public static IntPtr Find(string c) { return FindWindow(c, null); }
+  [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr w, StringBuilder s, int n);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr w, Each e, IntPtr l);
@@ -45,11 +47,13 @@ function Colours($bitmap) {
 
 if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+# These machines have animations off, and then a scene stands still.
+[Win]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 0) | Out-Null
 $before = Colours (Picture 'before')
 $app = Start-Process $Program -PassThru
 Start-Sleep 6
 Picture 'picker' | Out-Null
-$picker = [Win]::FindWindow('PixelValleyPicker', $null)
+$picker = [Win]::Find('PixelValleyPicker')
 if ($picker -eq [IntPtr]::Zero) { throw 'the picker did not open the first time' }
 $group = [Win]::Child($picker, 'Button', 'Landscapes')
 [Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
@@ -66,9 +70,9 @@ foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Plain') {
 if ((Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene -ne 'plain') { throw 'a click on a card did not change the scene' }
 [Win]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 2
-if ([Win]::FindWindow('PixelValleyPicker', $null) -ne [IntPtr]::Zero) { throw 'the picker did not close' }
+if ([Win]::Find('PixelValleyPicker') -ne [IntPtr]::Zero) { throw 'the picker did not close' }
 $after = Colours (Picture 'desktop')
-"windows of the desktop:"; [Win]::Tree([Win]::FindWindow('Progman', $null))
+"windows of the desktop:"; [Win]::Tree([Win]::Find('Progman'))
 "colours on the desktop: $before before, $after after"
 $app.Refresh()
 if ($app.HasExited) { throw "it stopped, with $($app.ExitCode)" }
@@ -78,11 +82,11 @@ $start = $app.TotalProcessorTime; Start-Sleep 15; $app.Refresh()
 # Opened again, it only shows the picker.
 Start-Process $Program -Wait
 Start-Sleep 2
-if ([Win]::FindWindow('PixelValleyPicker', $null) -eq [IntPtr]::Zero) { throw 'the picker did not open again' }
+if ([Win]::Find('PixelValleyPicker') -eq [IntPtr]::Zero) { throw 'the picker did not open again' }
 if (@(Get-Process 'Pixel Valley').Count -ne 1) { throw 'it runs twice' }
 
 # The desktop starts again, and it comes back to it.
-[Win]::PostMessage([Win]::FindWindow('PixelValleyPicker', $null), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+[Win]::PostMessage([Win]::Find('PixelValleyPicker'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Stop-Process -Name explorer -Force; Start-Sleep 10
 if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
