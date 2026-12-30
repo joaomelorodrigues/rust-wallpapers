@@ -12,9 +12,10 @@ come on, the stars come out.
 - **Wolf Hill**: a wolf that howls under a very big moon.
 
 It is drawn as it runs, fifteen times a second, with no images, video or browser. It uses no
-network, and stops while windows cover it. For now it runs on macOS 13 or later; Windows is next.
+network, and stops while windows cover it. It runs on macOS 13 or later, and on Windows 10 and 11.
 
-The icon in the menu bar changes the scene, pauses it, starts it at login, or quits.
+The icon in the menu bar, or by the clock on Windows, opens the window to choose a scene in. Its
+menu also pauses it, starts it at login, or quits. Under the pointer, a card goes through its day.
 
 ## Build
 
@@ -23,12 +24,15 @@ Needs Rust, through rustup.
 ```sh
 cargo run --release     # run it
 cargo test --release    # check the drawing
-scripts/build-mac.sh    # the app and its .dmg, in dist/
+scripts/build-mac.sh    # the Mac app and its .dmg, in dist/
 ```
+
+On Windows, `cargo build --release --target x86_64-pc-windows-msvc`, and then `assets/installer.iss`
+with Inno Setup. GitHub does both at every push, and keeps the installer with the run.
 
 - `src/scenes.rs` lists the scenes, and each has a file of its own, the same on every system.
 - `src/stage.rs` and `src/art.rs` are what they are drawn with.
 - `cargo test --release pictures -- --ignored` draws them all at six hours, in `target/pictures`.
-- `src/mac.rs` puts it behind the icons, on every screen, and has the menu.
+- `src/mac` and `src/windows` put them behind the icons, on every screen, and have the window.
 
 MIT licence.
