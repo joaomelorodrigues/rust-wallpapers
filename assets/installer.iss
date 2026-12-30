@@ -29,7 +29,7 @@ Source: "..\target\x86_64-pc-windows-msvc\release\pixel-valley.exe"; DestDir: "{
 Name: "{autoprograms}\Pixel Valley"; Filename: "{app}\Pixel Valley.exe"
 
 [Run]
-Filename: "{app}\Pixel Valley.exe"; Description: "Open Pixel Valley"; Flags: nowait postinstall
+Filename: "{app}\Pixel Valley.exe"; Description: "Open Pixel Valley"; Flags: nowait postinstall skipifsilent
 
 [Registry]
 Root: HKCU; Subkey: "Software\Pixel Valley"; Flags: uninsdeletekey dontcreatekey
