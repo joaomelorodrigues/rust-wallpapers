@@ -25,6 +25,21 @@ public static class Win {
     EnumChildWindows(parent, (w, l) => { if (Class(w) == cls && Read(GetWindowText, w).StartsWith(text)) { found = w; return false; } return true; }, IntPtr.Zero);
     return found;
   }
+  public struct Area { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Area a);
+  [DllImport("user32.dll")] static extern long GetWindowLongPtrW(IntPtr w, int i);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr w, int a, out int v, int n);
+  public static List<string> Big(int wide, int high) {
+    var list = new List<string>();
+    EnumWindows((w, l) => {
+      Area a; int cloaked; GetWindowRect(w, out a); DwmGetWindowAttribute(w, 14, out cloaked, 4);
+      if (IsWindowVisible(w) && !IsIconic(w) && a.Right - a.Left >= wide && a.Bottom - a.Top >= high)
+        list.Add(Class(w) + " '" + Read(GetWindowText, w) + "' style " + GetWindowLongPtrW(w, -20).ToString("x") + " cloaked " + cloaked);
+      return true; }, IntPtr.Zero);
+    return list;
+  }
   public static List<string> Tree(IntPtr parent) {
     var list = new List<string>();
     EnumChildWindows(parent, (w, l) => { list.Add(Class(w) + " in " + Class(GetParent(w)) + (IsWindowVisible(w) ? "" : " (hidden)")); return true; }, IntPtr.Zero);
@@ -38,6 +53,11 @@ function Picture($name) {
   [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
   $bitmap.Save("$Pictures\$name.png")
   return $bitmap
+}
+function Moved($one, $other) {
+  $n = 0
+  for ($x = 5; $x -lt $one.Width; $x += 7) { for ($y = 5; $y -lt $one.Height - 60; $y += 7) { if ($one.GetPixel($x, $y) -ne $other.GetPixel($x, $y)) { $n++ } } }
+  return $n
 }
 function Colours($bitmap) {
   $seen = @{}
@@ -70,7 +90,12 @@ if ((Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene -ne 'plain') { throw 
 [Win]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 2
 if ([Win]::Find('PixelValleyPicker') -ne [IntPtr]::Zero) { throw 'the picker did not close' }
-$after = Colours (Picture 'desktop')
+$desktop = Picture 'desktop'
+$after = Colours $desktop
+Start-Sleep 3
+$moved = Moved $desktop (Picture 'desktop-later')
+"windows as big as the screen:"; [Win]::Big(1000, 700)
+"places that moved in 3 seconds: $moved"
 "windows of the desktop:"; [Win]::Tree([Win]::Find('Progman'))
 "colours on the desktop: $before before, $after after"
 $app.Refresh()
@@ -91,5 +116,6 @@ if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process e
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
 $again = Colours (Picture 'after-explorer')
 "colours after the desktop started again: $again"
+if ($moved -lt 100) { throw 'the scene stands still' }
 if ($after -lt 100) { throw 'the scene is not on the desktop' }
 if ($again -lt 100) { throw 'the scene did not come back when the desktop started again' }
