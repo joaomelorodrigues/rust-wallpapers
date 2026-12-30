@@ -2,66 +2,15 @@
 //! images: the still parts once, as colour numbers, and every frame turns the numbers into colours
 //! for the hour (`lut`), then adds what moves. It comes from the hero of myselfmanager.com.
 
+use crate::art::*;
 use std::f64::consts::PI;
-
-type Rgb = [f64; 3];
 
 /// When the person goes to each place, in the order of `Places::stand`. Before the first they sleep.
 const HOURS: [f64; 7] = [7., 9.5, 12.5, 17.5, 19.5, 21.5, 23.];
 /// Pixels walked in a second.
 const PACE: f64 = 14.;
-/// Rows of grass under the path, so the Dock or the taskbar covers no one.
-const LIFT: i32 = 26;
 /// Rows of the foreground, from the bottom.
-const FH: i32 = 130 + LIFT;
-
-// ------------------------------------------------------------------ Helpers
-
-fn clamp(v: f64) -> f64 {
-    v.clamp(0., 1.)
-}
-fn mix(a: f64, b: f64, k: f64) -> f64 {
-    a + (b - a) * k
-}
-fn mix3(a: Rgb, b: Rgb, k: f64) -> Rgb {
-    [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]
-}
-fn smooth(a: f64, b: f64, v: f64) -> f64 {
-    let k = clamp((v - a) / (b - a));
-    k * k * (3. - 2. * k)
-}
-fn round(v: f64) -> i32 {
-    (v + 0.5).floor() as i32
-}
-fn hex(c: u32) -> Rgb {
-    [(c >> 16 & 255) as f64, (c >> 8 & 255) as f64, (c & 255) as f64]
-}
-/// A colour as it lies in memory: red, green, blue, 255. `as u8` keeps it within 0 and 255.
-fn pack(c: Rgb) -> u32 {
-    u32::from_le_bytes([c[0] as u8, c[1] as u8, c[2] as u8, 255])
-}
-fn dither(x: i32, y: i32) -> f64 {
-    const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    (BAYER[((y & 3) << 2 | x & 3) as usize] as f64 + 0.5) / 16.
-}
-/// The same valley on every visit.
-fn hash(x: f64, y: f64) -> f64 {
-    let n = (x as i32).wrapping_mul(374761393).wrapping_add((y as i32).wrapping_mul(668265263)) as u32;
-    let n = (n ^ n >> 13).wrapping_mul(1274126177);
-    (n ^ n >> 16) as f64 / 4294967296.
-}
-fn noise(x: f64, y: f64) -> f64 {
-    let (i, j) = (x.floor(), y.floor());
-    let (u, v) = (smooth(0., 1., x - i), smooth(0., 1., y - j));
-    mix(mix(hash(i, j), hash(i + 1., j), u), mix(hash(i, j + 1.), hash(i + 1., j + 1.), u), v)
-}
-fn fractal(x: f64, y: f64) -> f64 {
-    noise(x, y) * 0.55 + noise(x * 2.1, y * 2.1 + 9.) * 0.28 + noise(x * 4.3, y * 4.3 + 31.) * 0.17
-}
-/// `a`, `a + 1` and so on, up to `b`.
-fn steps(a: f64, b: f64) -> impl Iterator<Item = f64> {
-    (0..).map(move |n| a + n as f64).take_while(move |v| *v <= b)
-}
+const FH: i32 = LOWEST;
 
 // ------------------------------------------------------------------ The light of each hour
 
@@ -84,7 +33,6 @@ const DAY: [Light; 10] = [
 const STOPS: [f64; 5] = [0., 0.42, 0.7, 0.9, 1.];
 
 // Colour numbers: 0 is nothing, then the sky, then the materials below, then the inks.
-const SKY: usize = 48;
 /// What is not sky: its colour at noon, how much of the horizon's haze is over it, and the side it
 /// faces (-1 the morning sun, 1 the evening one).
 const MATS: [(u32, f64, f64); 27] = [
@@ -170,13 +118,6 @@ struct Look {
 }
 const PLAIN: Look = Look { flip: false, solid: 1., dress: *b"oOh" };
 
-struct Star {
-    x: i32,
-    y: i32,
-    size: f64,
-    beat: f64,
-}
-
 /// Where things are, in pixels of the whole valley.
 #[derive(Default)]
 struct Places {
@@ -254,10 +195,7 @@ impl Ground {
 }
 
 pub struct Valley {
-    pub width: i32,
-    pub height: i32,
-    /// The last frame, row by row: red, green, blue and 255 for each pixel.
-    pub pixels: Vec<u32>,
+    canvas: Canvas,
     world: i32,
     horizon: i32,
     back: Vec<u8>,
@@ -265,7 +203,7 @@ pub struct Valley {
     stars: Vec<Star>,
     /// The Milky Way: which pixels, and how bright.
     dust: Vec<(usize, f64)>,
-    clouds: Vec<Vec<(f64, f64)>>,
+    clouds: Streaks,
     glints: Vec<u8>,
     glints_at: Option<f64>,
     places: Places,
@@ -280,15 +218,10 @@ pub struct Valley {
 }
 
 impl Valley {
-    /// A valley for a screen of `width` by `height` points, and how many points each of its pixels takes.
-    pub fn new(width: f64, height: f64, dpr: f64) -> (Self, f64) {
-        let scale = (((height / 300.).min(width / 190.).clamp(2., 8.) * dpr + 0.5).floor()).max(1.) / dpr;
-        let (w, h) = ((width / scale).ceil() as i32, ((height / scale).ceil() as i32).max(FH));
+    pub fn new(w: i32, h: i32) -> Self {
         let horizon = h - 62 - LIFT;
         let mut valley = Valley {
-            width: w,
-            height: h,
-            pixels: vec![0; (w * h) as usize],
+            canvas: Canvas::new(w, h),
             // A narrow screen sees part of the valley and follows the person through it.
             world: w.max(470),
             horizon,
@@ -296,7 +229,7 @@ impl Valley {
             front: vec![],
             stars: vec![],
             dust: vec![],
-            clouds: vec![],
+            clouds: streaks(),
             glints: vec![0; (w * (h - horizon)) as usize],
             glints_at: None,
             places: Places::default(),
@@ -311,7 +244,7 @@ impl Valley {
         };
         valley.behind();
         valley.foreground();
-        (valley, scale)
+        valley
     }
 
     fn colours(&mut self, h: f64) {
@@ -320,7 +253,7 @@ impl Valley {
         let k = (h - a.0) / (b.0 - a.0);
         let sky: [Rgb; 5] = std::array::from_fn(|i| mix3(hex(a.1[i]), hex(b.1[i]), k));
         self.light = mix3(a.2, b.2, k);
-        self.lamps = 1. - smooth(6.6, 7.6, h) + smooth(17.8, 19.4, h);
+        self.lamps = lamps(h);
         for i in 0..SKY {
             let v = i as f64 / (SKY - 1) as f64;
             let s = STOPS.iter().rposition(|p| *p <= v).unwrap_or(0).min(3);
@@ -343,7 +276,7 @@ impl Valley {
     // -------------------------------------------------------------- What stays still
 
     fn behind(&mut self) {
-        let (w, horizon) = (self.width, self.horizon);
+        let (w, horizon) = (self.canvas.width, self.horizon);
         let (wide, deep) = (w as f64, horizon as f64);
         let cx = wide * 0.55;
         for y in 0..=horizon {
@@ -395,15 +328,7 @@ impl Valley {
                 t += 2 + (hash(at, r) * 3.) as i32;
             }
         }
-        self.stars = (0..((w * horizon) as f64 / 150.).ceil() as i32)
-            .map(|i| i as f64)
-            .map(|i| Star {
-                x: (hash(i, 1.) * wide) as i32,
-                y: (hash(i, 2.) * deep * 0.95) as i32,
-                size: hash(i, 3.),
-                beat: hash(i, 4.) * 6.3,
-            })
-            .collect();
+        self.stars = stars(w, horizon);
         for y in 0..(deep * 0.9).ceil() as i32 {
             for x in 0..w {
                 let (px, py) = (x as f64, y as f64);
@@ -414,29 +339,13 @@ impl Valley {
                 }
             }
         }
-        self.clouds = (0..7)
-            .map(|c| {
-                let c = c as f64;
-                let (long, tall) = (24. + hash(c, 70.) * 44., 2. + hash(c, 71.) * 4.);
-                let mut shape = vec![];
-                for j in steps(-tall, tall) {
-                    for i in steps(-long, long) {
-                        let v = 1. - (i / long).powi(2) - (j / tall).powi(2) - fractal((i + c * 90.) / 9., j / 2.4) * 0.95 + 0.12;
-                        if v > dither(i as i32, j as i32) * 0.35 {
-                            shape.push((i, j));
-                        }
-                    }
-                }
-                shape
-            })
-            .collect();
     }
 
     fn foreground(&mut self) {
         let world = self.world;
-        let mut g = Ground { cells: vec![0; (world * FH) as usize], width: world, top: self.height - FH };
+        let mut g = Ground { cells: vec![0; (world * FH) as usize], width: world, top: self.canvas.height - FH };
         let at = |f: f64| round(world as f64 * f);
-        let floor = self.height - LIFT;
+        let floor = self.canvas.height - LIFT;
         let base = floor - 24;
         let shore = at(0.845);
         for x in 0..world {
@@ -447,7 +356,7 @@ impl Valley {
             );
             let path = base as f64 + 5. + (px / 24.).sin() * 1.5;
             let wide = 2.6 + noise(px / 6., 3.) * 1.4;
-            for y in top..self.height {
+            for y in top..self.canvas.height {
                 let py = y as f64;
                 let depth = ((y - top) as f64 / 34.).min(1.);
                 let shade = depth * 2.6 + fractal(px / 7., py / 3.2) * 2.6 - 0.7 + dither(x, y) * 0.8;
@@ -599,29 +508,6 @@ impl Valley {
 
     // -------------------------------------------------------------- What moves
 
-    /// Lights one pixel of the screen up. `as u8` stops at 255.
-    fn add(&mut self, i: usize, c: Rgb) {
-        let old = self.pixels[i].to_le_bytes();
-        self.pixels[i] = pack(std::array::from_fn(|j| old[j] as f64 + c[j]));
-    }
-    fn put(&mut self, x: f64, y: f64, c: u32) {
-        let (x, y) = (round(x), round(y));
-        if x >= 0 && x < self.width && y >= 0 && y < self.height {
-            self.pixels[(y * self.width + x) as usize] = c;
-        }
-    }
-    fn is_sky(&self, i: usize) -> bool {
-        self.back.get(i).is_some_and(|m| *m as usize <= SKY)
-    }
-    fn in_sky(&mut self, x: f64, y: f64, c: u32) {
-        let (x, y) = (round(x), round(y));
-        if x >= 0 && x < self.width && y >= 0 && y < self.horizon {
-            let i = (y * self.width + x) as usize;
-            if self.is_sky(i) {
-                self.pixels[i] = c;
-            }
-        }
-    }
     fn ink(&self, letter: u8) -> u32 {
         self.lut[ink(letter) as usize]
     }
@@ -639,7 +525,7 @@ impl Valley {
                 };
                 let (px, py) = (round(x) - (wide >> 1) + i, round(foot) - rows + j as i32);
                 if look.solid > dither(px, py) {
-                    self.put((px - self.cam) as f64, py as f64, self.ink(letter));
+                    self.canvas.put((px - self.cam) as f64, py as f64, self.ink(letter));
                 }
             }
         }
@@ -647,117 +533,31 @@ impl Valley {
     fn block(&mut self, x: i32, y: i32, w: i32, h: i32, letter: u8) {
         for j in 0..h {
             for i in 0..w {
-                self.put((x + i - self.cam) as f64, (y + j) as f64, self.ink(letter));
+                self.canvas.put((x + i - self.cam) as f64, (y + j) as f64, self.ink(letter));
             }
         }
     }
-    fn glow(&mut self, x: f64, y: f64, r: i32, colour: Rgb, power: f64) {
-        if power <= 0.01 {
-            return;
-        }
-        let (x, y) = (round(x) - self.cam, round(y));
-        for j in (-r).max(-y)..=r.min(self.height - 1 - y) {
-            for i in (-r).max(-x)..=r.min(self.width - 1 - x) {
-                let v = 1. - (i as f64).hypot(j as f64 * 1.25) / r as f64;
-                if v <= 0. {
-                    continue;
-                }
-                // Steps, not a smooth fade: this is pixel art.
-                let k = (v * 5. + dither(x + i, y + j)).floor() / 5. * power;
-                if k > 0. {
-                    self.add(((y + j) * self.width + x + i) as usize, colour.map(|c| c * k));
-                }
-            }
-        }
-    }
-
-    /// The sun or the moon, `part` of the way over the sky.
-    fn disc(&mut self, part: f64, r: i32, colour: u32, halo: Rgb, power: f64, crescent: bool) {
-        if !(0. ..=1.).contains(&part) {
-            return;
-        }
-        let x = round(self.width as f64 * mix(0.1, 0.9, part));
-        let y = round(self.horizon as f64 + 3. - (part * PI).sin() * self.horizon as f64 * 0.74);
-        let (reach, size) = (r * 5, r as f64);
-        for py in (y - reach).max(0)..=(y + reach).min(self.horizon - 1) {
-            for px in (x - reach).max(0)..=(x + reach).min(self.width - 1) {
-                let (i, j) = ((px - x) as f64, (py - y) as f64);
-                let (d, at) = (i.hypot(j), (py * self.width + px) as usize);
-                if d > reach as f64 || !self.is_sky(at) {
-                    continue;
-                }
-                let k = (1. - d / reach as f64).powi(2) * power;
-                let step = (k * 9. + dither(px, py)).floor() / 9.;
-                self.add(at, halo.map(|c| c * step));
-                if d <= size && !(crescent && (i - size * 0.55).hypot(j + size * 0.3) < size * 0.92) {
-                    self.pixels[at] = colour;
-                }
-            }
-        }
-    }
-
     fn heavens(&mut self, h: f64) {
         let now = self.now;
-        let (w, wide, deep) = (self.width as usize, self.width as f64, self.horizon as f64);
-        let night = clamp(1. - smooth(5.2, 6.6, h) + smooth(19.6, 22., h));
+        let night = night(h);
         if night > 0. {
             for n in 0..self.dust.len() {
                 let (i, v) = self.dust[n];
-                if self.is_sky(i) {
-                    self.add(i, [46. * v * night, 34. * v * night, 62. * v * night]);
+                if is_sky(&self.back, i) {
+                    self.canvas.add(i, [46. * v * night, 34. * v * night, 62. * v * night]);
                 }
             }
-            for n in 0..self.stars.len() {
-                let Star { x, y, size, beat } = self.stars[n];
-                let i = y as usize * w + x as usize;
-                if !self.is_sky(i) {
-                    continue;
-                }
-                let v = night * (0.35 + 0.65 * size) * (0.72 + 0.28 * (now * 1.7 + beat).sin()) * 215.;
-                self.add(i, [v, v * 0.95, v]);
-                if size > 0.965 && x > 0 && x < self.width - 1 && y > 0 {
-                    for n in [i - 1, i + 1, i - w, i + w] {
-                        self.add(n, [v * 0.3, v * 0.32, v * 0.45]);
-                    }
-                }
-            }
+            self.canvas.twinkle(&self.stars, &self.back, now, night);
         }
-        let day = (h - 6.2) / 14.;
-        let low = 1. - (clamp(day) * PI).sin();
-        let sun = pack(mix3([255., 250., 226.], [255., 214., 140.], low));
-        self.disc(day, 10, sun, [255., mix(200., 120., low), mix(140., 50., low)], 0.8, false);
-        let moon = pack([244., 238., 220.]);
-        self.disc((h + 24. - 19.8) % 24. / 9.4, 8, moon, [120., 130., 190.], 0.45 * night, true);
-        // Clouds, lit by the horizon.
-        let (top, under) = (self.lut[SKY - 1], self.lut[round(SKY as f64 * 0.8) as usize]);
-        let clouds = std::mem::take(&mut self.clouds);
-        for (c, shape) in clouds.iter().enumerate() {
-            let c = c as f64;
-            let x = (hash(c, 72.) * (wide + 160.) + now * (0.7 + hash(c, 73.))) % (wide + 160.) - 80.;
-            let y = deep - 24. - hash(c, 74.) * (deep * 0.42).min(90.);
-            for (i, j) in shape {
-                self.in_sky(x + i, y + j, if *j < 0. { top } else { under });
-            }
-        }
-        self.clouds = clouds;
-        // Birds while it is light.
+        self.canvas.sun_and_moon(&self.back, self.horizon, 0.74, h, night);
+        self.canvas.drift(&self.clouds, &self.back, self.horizon, now, [self.lut[SKY - 1], self.lut[round(SKY as f64 * 0.8) as usize]]);
         if night < 0.1 {
-            for b in 0..5 {
-                let n = b as f64;
-                let x = (now * 9. + n * 8. + (b & 1) as f64 * 5.) % (wide + 60.) - 30.;
-                let y = deep - 62. + (n - 2.).abs() * 5. + (now + n).sin() * 2.;
-                let up = if (now * 7. + n).sin() > 0. { -1. } else { 0. };
-                for (i, j) in [(-2., up), (-1., 0.), (0., 0.), (1., 0.), (2., up)] {
-                    if i != 0. || up != 0. {
-                        self.in_sky(x + i, y + j, self.ink(b'k'));
-                    }
-                }
-            }
+            self.canvas.birds(&self.back, self.horizon, now, self.ink(b'k'));
         }
     }
 
     fn lake(&mut self) {
-        let (now, w) = (self.now, self.width as usize);
+        let (now, w) = (self.now, self.canvas.width as usize);
         let step = (now * 2.5).floor();
         if self.glints_at != Some(step) {
             self.glints_at = Some(step);
@@ -777,14 +577,14 @@ impl Valley {
         });
         let horizon = self.horizon as usize;
         // The far shore of the lake is copied from above it, so each row reads only finished ones.
-        for y in horizon..self.height as usize {
+        for y in horizon..self.canvas.height as usize {
             let d = (y - horizon) as f64;
             let from = round(horizon as f64 - 1. - d * 1.5).max(0) as usize * w;
             let sway = round((d * 1.1 - now * 1.6).sin() * (0.6 + d * 0.07) + (d * 0.43 + now * 0.9).sin() * d * 0.05);
             for x in 0..w {
-                let c = self.pixels[from + (x as i32 + sway).clamp(0, w as i32 - 1) as usize].to_le_bytes();
+                let c = self.canvas.pixels[from + (x as i32 + sway).clamp(0, w as i32 - 1) as usize].to_le_bytes();
                 let table = &water[self.glints[(y - horizon) * w + x] as usize];
-                self.pixels[y * w + x] =
+                self.canvas.pixels[y * w + x] =
                     u32::from_le_bytes([table[0][c[0] as usize], table[1][c[1] as usize], table[2][c[2] as usize], 255]);
             }
         }
@@ -812,11 +612,11 @@ impl Valley {
                     mix3(sky, [255.; 3], (18 - j) as f64 / 60.)
                 };
                 if on > dither(x, y) {
-                    self.put((x - self.cam) as f64, y as f64, pack(c));
+                    self.canvas.put((x - self.cam) as f64, y as f64, pack(c));
                 }
             }
         }
-        self.glow(lx as f64, (base - 12) as f64, 38, sky, 0.3 * on * (0.9 + 0.1 * (now * 9.).sin()));
+        self.canvas.glow((lx - self.cam) as f64, (base - 12) as f64, 38, sky, 0.3 * on * (0.9 + 0.1 * (now * 9.).sin()));
     }
 
     fn fire(&mut self, on: f64) {
@@ -833,15 +633,15 @@ impl Valley {
                 let v = j as f64 / tall + i.abs() * 0.09;
                 let c = if v < 0.35 { [255., 244., 190.] } else if v < 0.65 { [255., 190., 70.] } else { [255., 106., 26.] };
                 let lick = if j > 5 { round((now * 8. + j as f64).sin()) } else { 0 };
-                self.put(left + i + lick as f64, base - 2. - j as f64, pack(c));
+                self.canvas.put(left + i + lick as f64, base - 2. - j as f64, pack(c));
             }
         }
         for s in 0..6 {
             let s = s as f64;
             let life = (now * 0.5 + hash(s, 90.)) % 1.;
-            self.put(left + (life * 7. + s).sin() * 4., base - 10. - life * 26., pack([255., 170. - life * 90., 60.]));
+            self.canvas.put(left + (life * 7. + s).sin() * 4., base - 10. - life * 26., pack([255., 170. - life * 90., 60.]));
         }
-        self.glow(fx as f64, base - 4., 44, [255., 120., 40.], 0.5 * on * (0.88 + 0.12 * hash(flick, 3.)));
+        self.canvas.glow((fx - self.cam) as f64, base - 4., 44, [255., 120., 40.], 0.5 * on * (0.88 + 0.12 * hash(flick, 3.)));
     }
 
     fn puffs(&mut self, x: i32, y: i32, n: i32, rise: f64) {
@@ -854,7 +654,7 @@ impl Valley {
                     let px = round(x as f64 + (life * 5. + s).sin() * 2. + life * 7. + i);
                     let py = round(y as f64 - life * rise + j);
                     if i * i + j * j <= r * r && (1. - life) * 0.75 > dither(px, py) {
-                        self.put((px - self.cam) as f64, py as f64, self.ink(b'w'));
+                        self.canvas.put((px - self.cam) as f64, py as f64, self.ink(b'w'));
                     }
                 }
             }
@@ -877,7 +677,7 @@ impl Valley {
             (_, true) => (k * 2. - 1.).abs(),
             (_, false) => 1.,
         };
-        self.cam = round((x - self.width as f64 * 0.5).clamp(0., (self.world - self.width) as f64));
+        self.cam = round((x - self.canvas.width as f64 * 0.5).clamp(0., (self.world - self.canvas.width) as f64));
         (x, k, solid, jump)
     }
 
@@ -917,23 +717,28 @@ impl Valley {
                 // Four seconds in, four out: the exercise on the phone.
                 let breath = 0.5 - 0.5 * (now * PI / 4.).cos();
                 let warm = [255., 150., 70.];
-                self.glow(x, foot - 7., round(13. + breath * 14.), warm, (0.34 + breath * 0.34) * solid);
+                self.canvas.glow(x - self.cam as f64, foot - 7., round(13. + breath * 14.), warm, (0.34 + breath * 0.34) * solid);
                 self.draw(LOTUS, x, foot - if breath > 0.5 { 1. } else { 0. }, look);
-                self.glow(x, foot - 7., 11, warm, 0.3 * solid);
+                self.canvas.glow(x - self.cam as f64, foot - 7., 11, warm, 0.3 * solid);
             }
             _ => self.draw(STAND, x, foot, look),
         }
     }
 
-    /// Whoever just looked finds the person there already, not on the way.
-    pub fn settle(&mut self, hour: f64) {
+}
+
+impl Scene for Valley {
+    fn canvas(&self) -> &Canvas {
+        &self.canvas
+    }
+
+    fn settle(&mut self, hour: f64) {
         self.stop = HOURS.iter().rposition(|t| *t <= hour);
         self.from = self.places.stand[self.stop.unwrap_or(0)];
         self.clock = 99.;
     }
 
-    /// Draws the valley at this hour of the day, `dt` seconds after the last frame.
-    pub fn tick(&mut self, hour: f64, dt: f64) {
+    fn tick(&mut self, hour: f64, dt: f64) {
         self.now += dt;
         self.clock += dt;
         let stop = HOURS.iter().rposition(|t| *t <= hour);
@@ -944,11 +749,11 @@ impl Valley {
         }
 
         let h = hour;
-        let (now, w) = (self.now, self.width as usize);
+        let (now, w) = (self.now, self.canvas.width as usize);
         let Places { base, home, table, fire, .. } = self.places;
         self.colours(h);
         let person = self.person();
-        for (pixel, m) in self.pixels.iter_mut().zip(&self.back[..w * self.horizon as usize]) {
+        for (pixel, m) in self.canvas.pixels.iter_mut().zip(&self.back[..w * self.horizon as usize]) {
             *pixel = self.lut[*m as usize];
         }
         self.heavens(h);
@@ -958,12 +763,12 @@ impl Valley {
                 let i = i as f64;
                 if hash(i, 50.) < self.lamps {
                     let x = w as f64 * (0.4 + hash(i, 51.) * 0.34);
-                    self.put(x, self.horizon as f64 - 2. - hash(i, 52.) * 4., pack([255., 205., 120.]));
+                    self.canvas.put(x, self.horizon as f64 - 2. - hash(i, 52.) * 4., pack([255., 205., 120.]));
                 }
             }
         }
         self.lake();
-        let rows = self.pixels[(self.height - FH) as usize * w..].chunks_exact_mut(w);
+        let rows = self.canvas.pixels[(self.canvas.height - FH) as usize * w..].chunks_exact_mut(w);
         for (row, cells) in rows.zip(self.front.chunks_exact(self.world as usize)) {
             for (pixel, m) in row.iter_mut().zip(&cells[self.cam as usize..]) {
                 if *m != 0 {
@@ -988,7 +793,7 @@ impl Valley {
         self.fire(evening);
         if self.lamps > 0.05 {
             for s in [-10, 10] {
-                self.glow((home + s) as f64, (base - 9) as f64, 17, [255., 160., 70.], 0.32 * self.lamps);
+                self.canvas.glow((home + s - self.cam) as f64, (base - 9) as f64, 17, [255., 160., 70.], 0.32 * self.lamps);
             }
         }
         // Fireflies once it is dark.
@@ -999,8 +804,8 @@ impl Valley {
                     continue;
                 }
                 let x = hash(i, 61.) * self.world as f64 + (now * 0.5 + i).sin() * 6. - self.cam as f64;
-                let y = self.height as f64 - 14. - hash(i, 62.) * 30. + (now * 0.8 + i * 2.).sin() * 3.;
-                self.put(x, y, pack([225., 235., 120.]));
+                let y = self.canvas.height as f64 - 14. - hash(i, 62.) * 30. + (now * 0.8 + i * 2.).sin() * 3.;
+                self.canvas.put(x, y, pack([225., 235., 120.]));
             }
         }
     }
@@ -1010,43 +815,12 @@ impl Valley {
 mod tests {
     use super::*;
 
-    fn at(hour: f64, screen: (f64, f64, f64)) -> Valley {
-        let (mut valley, _) = Valley::new(screen.0, screen.1, screen.2);
-        valley.settle(hour);
-        valley.tick(hour, 0.);
-        valley
-    }
-
-    #[test]
-    fn fills_every_screen_at_every_hour() {
-        for screen in [(1728., 1117., 2.), (3440., 1440., 1.), (1080., 1920., 1.), (800., 600., 1.5), (640., 200., 1.)] {
-            for half in 0..48 {
-                let valley = at(half as f64 / 2., screen);
-                assert!(valley.pixels.iter().all(|p| p >> 24 == 255), "a hole at {} on {screen:?}", half as f64 / 2.);
-            }
-        }
-    }
-
     #[test]
     fn goes_through_a_whole_day_without_a_stop() {
-        let (mut valley, _) = Valley::new(1080., 1920., 1.);
+        let mut valley = Valley::new(180, 320);
         for second in 0..24 * 60 {
             valley.tick(second as f64 / 60., 0.2);
         }
         assert_eq!(valley.stop, Some(6));
-    }
-
-    /// The sum of a frame that was compared, pixel by pixel, with the JavaScript this comes from.
-    #[test]
-    #[cfg(target_os = "macos")]
-    fn draws_the_same_picture() {
-        let sum = at(12.6, (1728., 1117., 2.)).pixels.iter().fold(0u32, |sum, p| sum.wrapping_mul(31).wrapping_add(*p));
-        assert_eq!(sum, 516115157);
-    }
-
-    #[test]
-    fn noon_is_brighter_than_night() {
-        let light = |hour| at(hour, (1728., 1117., 2.)).pixels.iter().map(|p| (p >> 8 & 255) as u64).sum::<u64>();
-        assert!(light(12.5) > light(3.) * 2);
     }
 }

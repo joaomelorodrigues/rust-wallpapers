@@ -1,6 +1,7 @@
 //! A window behind the Finder's icons on every screen, and an icon in the menu bar.
 
-use crate::valley::Valley;
+use crate::art::{Canvas, Scene};
+use crate::scenes::{self, Kind, SCENES};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly};
@@ -22,7 +23,7 @@ const STILL: f64 = 60.;
 struct Screen {
     window: Retained<NSWindow>,
     layer: Retained<CALayer>,
-    valley: Valley,
+    scene: Box<dyn Scene>,
     surfaces: Vec<CFRetained<IOSurfaceRef>>,
     /// When it was last drawn; never, or not since it was covered, is `None`.
     drawn: Option<Instant>,
@@ -57,6 +58,19 @@ define_class!(
             self.ivars().paused.set(paused);
             item.setState(tick_mark(paused));
         }
+        #[unsafe(method(scene:))]
+        fn scene(&self, item: &NSMenuItem) {
+            let Some(kind) = SCENES.get(item.tag() as usize) else { return };
+            // SAFETY: a string is among what the defaults keep.
+            unsafe { NSUserDefaults::standardUserDefaults().setObject_forKey(Some(&NSString::from_str(kind.0)), ns_string!("scene")) };
+            // SAFETY: plain call, on the main thread.
+            if let Some(menu) = unsafe { item.menu() } {
+                for other in menu.itemArray().iter().filter(|i| i.action() == Some(sel!(scene:))) {
+                    other.setState(tick_mark(other.tag() == item.tag()));
+                }
+            }
+            self.cover();
+        }
         #[unsafe(method(login:))]
         fn login(&self, item: &NSMenuItem) {
             // SAFETY: plain calls, on the main thread.
@@ -90,14 +104,14 @@ fn hour() -> f64 {
 }
 
 /// Memory the graphics card reads directly: it also matches the colours to the screen, which costs
-/// the processor more than drawing the valley.
-fn surface(valley: &Valley) -> Option<CFRetained<IOSurfaceRef>> {
+/// the processor more than drawing the scene.
+fn surface(canvas: &Canvas) -> Option<CFRetained<IOSurfaceRef>> {
     let number = |n: i32| CFNumber::new_i32(n);
     // SAFETY: constants of the system, each with a value of the kind it takes.
     unsafe {
         let properties = CFDictionary::<CFString, CFNumber>::from_slices(
             &[kIOSurfaceWidth, kIOSurfaceHeight, kIOSurfaceBytesPerElement, kIOSurfacePixelFormat],
-            &[&number(valley.width), &number(valley.height), &number(4), &number(i32::from_be_bytes(*b"BGRA"))],
+            &[&number(canvas.width), &number(canvas.height), &number(4), &number(i32::from_be_bytes(*b"BGRA"))],
         );
         let surface = IOSurfaceRef::new(properties.as_opaque())?;
         surface.set_value(kIOSurfaceColorSpace, kCGColorSpaceSRGB);
@@ -105,13 +119,13 @@ fn surface(valley: &Valley) -> Option<CFRetained<IOSurfaceRef>> {
     }
 }
 
-fn fill(surface: &IOSurfaceRef, valley: &Valley) {
+fn fill(surface: &IOSurfaceRef, canvas: &Canvas) {
     let row_pixels = surface.bytes_per_row() / 4;
-    // SAFETY: the surface was made for this valley's size, 4 bytes to a pixel, and is locked while written.
+    // SAFETY: the surface was made for this canvas, 4 bytes to a pixel, and is locked while written.
     unsafe {
         surface.lock(IOSurfaceLockOptions(0), std::ptr::null_mut());
-        let to = std::slice::from_raw_parts_mut(surface.base_address().cast::<u32>().as_ptr(), row_pixels * valley.height as usize);
-        for (to, from) in to.chunks_exact_mut(row_pixels).zip(valley.pixels.chunks_exact(valley.width as usize)) {
+        let to = std::slice::from_raw_parts_mut(surface.base_address().cast::<u32>().as_ptr(), row_pixels * canvas.height as usize);
+        for (to, from) in to.chunks_exact_mut(row_pixels).zip(canvas.pixels.chunks_exact(canvas.width as usize)) {
             for (to, from) in to.iter_mut().zip(from) {
                 // Red and blue change places.
                 *to = from.swap_bytes().rotate_right(8);
@@ -122,10 +136,16 @@ fn fill(surface: &IOSurfaceRef, valley: &Valley) {
 }
 
 impl App {
-    /// One valley on each screen, in place of those that were there.
+    /// The scene that was picked last; the first, if none was or it is gone.
+    fn kind(&self) -> &'static Kind {
+        let kept = NSUserDefaults::standardUserDefaults().stringForKey(ns_string!("scene")).map(|id| id.to_string());
+        SCENES.iter().find(|kind| Some(kind.0) == kept.as_deref()).unwrap_or(&SCENES[0])
+    }
+
+    /// One scene on each screen, in place of those that were there.
     fn cover(&self) {
         let mtm = self.mtm();
-        let screens = NSScreen::screens(mtm).iter().map(|screen| open(&screen, mtm)).collect();
+        let screens = NSScreen::screens(mtm).iter().map(|screen| open(&screen, self.kind(), mtm)).collect();
         for old in self.ivars().screens.replace(screens) {
             old.window.close();
         }
@@ -147,14 +167,14 @@ impl App {
             }
             let hour = hour();
             if since.is_none() {
-                screen.valley.settle(hour);
+                screen.scene.settle(hour);
             }
-            screen.valley.tick(hour, if calm { 0. } else { since.unwrap_or(0.).min(0.2) });
+            screen.scene.tick(hour, if calm { 0. } else { since.unwrap_or(0.).min(0.2) });
             screen.drawn = Some(Instant::now());
             // The next one the system is not showing.
             screen.surfaces.rotate_left(1);
             if let Some(surface) = screen.surfaces.iter().find(|s| !s.is_in_use()) {
-                fill(surface, &screen.valley);
+                fill(surface, screen.scene.canvas());
                 CATransaction::begin();
                 CATransaction::setDisableActions(true);
                 // SAFETY: an IOSurface is among what a layer takes as its contents.
@@ -165,9 +185,9 @@ impl App {
     }
 }
 
-fn open(screen: &NSScreen, mtm: MainThreadMarker) -> Screen {
+fn open(screen: &NSScreen, kind: &Kind, mtm: MainThreadMarker) -> Screen {
     let frame = screen.frame();
-    let (valley, scale) = Valley::new(frame.size.width, frame.size.height, screen.backingScaleFactor());
+    let (scene, scale) = scenes::open(kind, frame.size.width, frame.size.height, screen.backingScaleFactor());
     // SAFETY: made on the main thread, and not released by closing: `Screen` holds it.
     let window = unsafe {
         let window = NSWindow::initWithContentRect_styleMask_backing_defer(
@@ -189,7 +209,7 @@ fn open(screen: &NSScreen, mtm: MainThreadMarker) -> Screen {
 
     // Whole pixels, from the top left: what does not fit hangs over the right and the bottom.
     let layer = CALayer::new();
-    let size = CGSize::new(valley.width as f64 * scale, valley.height as f64 * scale);
+    let size = CGSize::new(scene.canvas().width as f64 * scale, scene.canvas().height as f64 * scale);
     layer.setFrame(CGRect::new(CGPoint::new(0., frame.size.height - size.height), size));
     // SAFETY: a constant of the system.
     layer.setMagnificationFilter(unsafe { kCAFilterNearest });
@@ -201,8 +221,8 @@ fn open(screen: &NSScreen, mtm: MainThreadMarker) -> Screen {
         }
     }
     window.orderFrontRegardless();
-    let surfaces = (0..3).filter_map(|_| surface(&valley)).collect();
-    Screen { window, layer, valley, surfaces, drawn: None }
+    let surfaces = (0..3).filter_map(|_| surface(scene.canvas())).collect();
+    Screen { window, layer, scene, surfaces, drawn: None }
 }
 
 fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
@@ -213,8 +233,13 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
             let item = menu.addItemWithTitle_action_keyEquivalent(&NSString::from_str(title), Some(action), ns_string!(""));
             item.setTarget(target.map(|t| t.as_ref()));
             item.setState(tick_mark(on));
+            item
         }
     };
+    for (i, kind) in SCENES.iter().enumerate() {
+        add(kind.1, sel!(scene:), Some(app), kind.0 == app.kind().0).setTag(i as isize);
+    }
+    menu.addItem(&NSMenuItem::separatorItem(mtm));
     add("Pause", sel!(pause:), Some(app), false);
     add("Start at Login", sel!(login:), Some(app), starts_at_login());
     menu.addItem(&NSMenuItem::separatorItem(mtm));
