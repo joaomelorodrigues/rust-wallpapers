@@ -59,7 +59,6 @@ $group = [Win]::Child($picker, 'Button', 'Landscapes')
 [Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 1
 Picture 'landscapes' | Out-Null
-$pictures = @{}
 foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Plain') {
   $button = [Win]::Child($picker, 'Button', $card)
   if ($button -eq [IntPtr]::Zero) { throw "no card for $card" }

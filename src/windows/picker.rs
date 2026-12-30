@@ -11,7 +11,7 @@ use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Dwm::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Controls::{DRAWITEMSTRUCT, ODS_FOCUS};
+use windows_sys::Win32::UI::Controls::{DRAWITEMSTRUCT, ODS_FOCUS, ODS_NOFOCUSRECT};
 use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -93,7 +93,8 @@ impl Picker {
 
     fn button(&self, item: &DRAWITEMSTRUCT) {
         let (dc, id) = (item.hDC, item.CtlID as usize);
-        let focus = item.itemState & ODS_FOCUS != 0;
+        // Only once the keyboard is used.
+        let focus = item.itemState & (ODS_FOCUS | ODS_NOFOCUSRECT) == ODS_FOCUS;
         let fill = |colour| {
             // SAFETY: what is made here is let go of here.
             unsafe {
