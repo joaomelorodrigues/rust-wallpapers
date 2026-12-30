@@ -1,0 +1,29 @@
+[package]
+name = "pixel-valley"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A pixel-art valley behind your desktop icons, on your own clock"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-foundation = "0.3"
+objc2-io-surface = "0.3"
+objc2-quartz-core = "0.3"
+objc2-service-management = "0.3"
+
+[profile.release]
+# Rust 1.97 draws wrong bands in the sky at 2 and 3, on arm64: the test `draws_the_same_picture`
+# sees it. At 1 a frame takes as long, 0.3 ms.
+opt-level = 1
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# A stripped macro library does not load on macOS 27.
+[profile.release.build-override]
+strip = false
