@@ -3,7 +3,7 @@
 Pixel-art scenes behind your desktop icons, on your own clock: the sun crosses the sky, the lamps
 come on, the stars come out.
 
-- **Valley**: someone goes through their day in it. From [myselfmanager.com](https://myselfmanager.com/).
+- **Valley**: someone goes through their day in it.
 - **Sword Plain**: a red sword in the grass, whose lines light up at night. A fan's homage to
   Xenoblade Chronicles, drawn from scratch; not made or approved by Nintendo or Monolith Soft.
 - **Deer Lake**: a deer that grazes above a mountain lake.
