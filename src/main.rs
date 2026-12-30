@@ -1,3 +1,5 @@
+#![cfg_attr(not(test), windows_subsystem = "windows")]
+
 mod art;
 mod city;
 mod dunes;
@@ -10,8 +12,12 @@ mod valley;
 
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(windows)]
+mod windows;
 
 fn main() {
     #[cfg(target_os = "macos")]
     mac::run();
+    #[cfg(windows)]
+    windows::run();
 }

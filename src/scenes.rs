@@ -7,22 +7,104 @@ use crate::hill::Hill;
 use crate::lake::Lake;
 use crate::plain::Plain;
 use crate::valley::Valley;
+use std::time::Instant;
 
-/// What a scene is kept as, what the menu calls it, and how it is made.
-pub type Kind = (&'static str, &'static str, fn(i32, i32) -> Box<dyn Scene>);
+/// Fifteen frames a second: the look of the thing, and kind to a battery.
+pub const FRAME: f64 = 1. / 15.;
+/// Standing still, one a minute, for the light.
+const STILL: f64 = 60.;
+
+pub struct Kind {
+    /// What it is kept as. Never changes.
+    pub id: &'static str,
+    pub name: &'static str,
+    /// One of `GROUPS`.
+    pub group: &'static str,
+    pub line: &'static str,
+    make: fn(i32, i32) -> Box<dyn Scene>,
+}
+
+/// The groups of the picker, in its order; the first has every scene.
+pub const GROUPS: [&str; 5] = ["All", "Cities", "Games", "Landscapes", "Slow Life"];
+
 pub const SCENES: [Kind; 6] = [
-    ("valley", "Valley", |w, h| Box::new(Valley::new(w, h))),
-    ("plain", "Sword Plain", |w, h| Box::new(Plain::new(w, h))),
-    ("lake", "Deer Lake", |w, h| Box::new(Lake::new(w, h))),
-    ("dunes", "Dunes", |w, h| Box::new(Dunes::new(w, h))),
-    ("city", "City", |w, h| Box::new(City::new(w, h))),
-    ("hill", "Wolf Hill", |w, h| Box::new(Hill::new(w, h))),
+    Kind { id: "valley", name: "Valley", group: "Slow Life", line: "Someone's whole day by a lake", make: |w, h| Box::new(Valley::new(w, h)) },
+    Kind { id: "plain", name: "Sword Plain", group: "Games", line: "A red sword in the wind", make: |w, h| Box::new(Plain::new(w, h)) },
+    Kind { id: "lake", name: "Deer Lake", group: "Landscapes", line: "A deer above the water", make: |w, h| Box::new(Lake::new(w, h)) },
+    Kind { id: "dunes", name: "Dunes", group: "Landscapes", line: "A caravan on the sand", make: |w, h| Box::new(Dunes::new(w, h)) },
+    Kind { id: "city", name: "City", group: "Cities", line: "The clock tells the time", make: |w, h| Box::new(City::new(w, h)) },
+    Kind { id: "hill", name: "Wolf Hill", group: "Landscapes", line: "A wolf under a big moon", make: |w, h| Box::new(Hill::new(w, h)) },
 ];
 
 /// A scene for a screen of `width` by `height` points, and how many points each of its pixels takes.
 pub fn open(kind: &Kind, width: f64, height: f64, dpr: f64) -> (Box<dyn Scene>, f64) {
     let scale = (((height / 300.).min(width / 190.).clamp(2., 8.) * dpr + 0.5).floor()).max(1.) / dpr;
-    ((kind.2)((width / scale).ceil() as i32, ((height / scale).ceil() as i32).max(LOWEST)), scale)
+    ((kind.make)((width / scale).ceil() as i32, ((height / scale).ceil() as i32).max(LOWEST)), scale)
+}
+
+/// The scene on one screen, and when it is time to draw it.
+pub struct Player {
+    pub scene: Box<dyn Scene>,
+    /// When it was last drawn; never, or not since it was covered, is `None`.
+    drawn: Option<Instant>,
+}
+
+impl Player {
+    pub fn new(scene: Box<dyn Scene>) -> Self {
+        Player { scene, drawn: None }
+    }
+
+    /// Draws the next frame, and says whether there is one. A `calm` scene only follows the light.
+    pub fn step(&mut self, visible: bool, calm: bool, hour: fn() -> f64) -> bool {
+        // Nothing at all while windows cover the screen.
+        if !visible {
+            self.drawn = None;
+            return false;
+        }
+        let since = self.drawn.map(|t| t.elapsed().as_secs_f64());
+        if calm && since.is_some_and(|s| s < STILL) {
+            return false;
+        }
+        let hour = hour();
+        if since.is_none() {
+            self.scene.settle(hour);
+        }
+        self.scene.tick(hour, if calm { 0. } else { since.unwrap_or(0.).min(0.2) });
+        self.drawn = Some(Instant::now());
+        true
+    }
+}
+
+/// A scene on its card in the picker, at the hour it is. Under the pointer its day goes by.
+pub struct Preview {
+    pub scene: Box<dyn Scene>,
+    ahead: f64,
+}
+
+/// How big a card's picture is, in points and in pixels of the scene.
+pub const CARD: (i32, i32) = (256, 160);
+
+impl Preview {
+    pub fn new(kind: &Kind, hour: f64) -> Self {
+        let mut scene = (kind.make)(CARD.0, CARD.1);
+        scene.settle(hour);
+        Preview { scene, ahead: 0. }
+    }
+
+    pub fn step(&mut self, hour: f64, dt: f64, pointed: bool) {
+        if pointed {
+            self.ahead += dt * 2.;
+        } else if self.ahead > 0. {
+            self.ahead = 0.;
+            self.scene.settle(hour);
+        }
+        self.scene.tick((hour + self.ahead) % 24., dt);
+    }
+}
+
+/// The scene kept under this name; the first, if there is none.
+pub fn named(id: Option<&str>) -> &'static Kind {
+    SCENES.iter().find(|kind| Some(kind.id) == id).unwrap_or(&SCENES[0])
 }
 
 #[cfg(test)]
@@ -44,9 +126,28 @@ mod tests {
                 for half in 0..48 {
                     let hour = half as f64 / 2.;
                     scene.tick(hour, 3.7);
-                    assert!(scene.canvas().pixels.iter().all(|p| p >> 24 == 255), "a hole in {} at {hour} on {screen:?}", kind.0);
+                    assert!(scene.canvas().pixels.iter().all(|p| p >> 24 == 255), "a hole in {} at {hour} on {screen:?}", kind.id);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn every_scene_is_in_a_group_and_no_group_is_empty() {
+        for kind in &SCENES {
+            assert!(GROUPS[1..].contains(&kind.group), "{}", kind.id);
+        }
+        assert!(GROUPS[1..].iter().all(|group| SCENES.iter().any(|kind| kind.group == *group)));
+    }
+
+    #[test]
+    fn a_card_goes_through_the_day_and_comes_back() {
+        for kind in &SCENES {
+            let mut card = Preview::new(kind, 23.);
+            (0..300).for_each(|_| card.step(23., FRAME, true));
+            card.step(23., FRAME, false);
+            assert_eq!(card.ahead, 0.);
+            assert!(card.scene.canvas().pixels.iter().all(|p| p >> 24 == 255), "a hole in {}", kind.id);
         }
     }
 
@@ -54,7 +155,7 @@ mod tests {
     fn noon_is_brighter_than_night() {
         for kind in &SCENES {
             let light = |hour| at(kind, hour, (1728., 1117., 2.)).canvas().pixels.iter().map(|p| (p >> 8 & 255) as u64).sum::<u64>();
-            assert!(light(12.5) > light(3.) * 2, "{}", kind.0);
+            assert!(light(12.5) > light(3.) * 2, "{}", kind.id);
         }
     }
 
@@ -82,9 +183,9 @@ mod tests {
                 let c = scene.canvas();
                 let mut file = format!("P6 {} {} 255\n", c.width, c.height).into_bytes();
                 file.extend(c.pixels.iter().flat_map(|p| p.to_le_bytes().into_iter().take(3)));
-                std::fs::write(format!("target/pictures/{}-{hour}.ppm", kind.0), file).unwrap();
+                std::fs::write(format!("target/pictures/{}-{hour}.ppm", kind.id), file).unwrap();
             }
-            println!("{}: {:.2} ms a frame", kind.0, spent / 360.);
+            println!("{}: {:.2} ms a frame", kind.id, spent / 360.);
         }
     }
 }

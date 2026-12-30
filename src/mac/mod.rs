@@ -1,9 +1,12 @@
 //! A window behind the Finder's icons on every screen, and an icon in the menu bar.
 
-use crate::art::{Canvas, Scene};
-use crate::scenes::{self, Kind, SCENES};
+mod picker;
+
+use crate::art::Canvas;
+use crate::scenes::{self, Kind, Player, FRAME, SCENES};
+use picker::Picker;
 use objc2::rc::Retained;
-use objc2::runtime::AnyObject;
+use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::*;
 use objc2_core_foundation::{CFDictionary, CFNumber, CFRetained, CFString, CGPoint, CGRect, CGSize};
@@ -13,20 +16,11 @@ use objc2_io_surface::*;
 use objc2_quartz_core::{kCAFilterNearest, CALayer, CATransaction};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use std::cell::{Cell, RefCell};
-use std::time::Instant;
-
-/// Fifteen frames a second: the look of the thing, and kind to a battery.
-const FRAME: f64 = 1. / 15.;
-/// Standing still, one a minute, for the light.
-const STILL: f64 = 60.;
 
 struct Screen {
     window: Retained<NSWindow>,
-    layer: Retained<CALayer>,
-    scene: Box<dyn Scene>,
-    surfaces: Vec<CFRetained<IOSurfaceRef>>,
-    /// When it was last drawn; never, or not since it was covered, is `None`.
-    drawn: Option<Instant>,
+    plate: Plate,
+    player: Player,
 }
 
 #[derive(Default)]
@@ -34,6 +28,7 @@ struct State {
     screens: RefCell<Vec<Screen>>,
     paused: Cell<bool>,
     tray: RefCell<Option<Retained<NSStatusItem>>>,
+    picker: RefCell<Option<Picker>>,
 }
 
 define_class!(
@@ -58,16 +53,23 @@ define_class!(
             self.ivars().paused.set(paused);
             item.setState(tick_mark(paused));
         }
+        #[unsafe(method(choose:))]
+        fn choose(&self, _: &AnyObject) {
+            self.open_picker();
+        }
+        #[unsafe(method(group:))]
+        fn group(&self, button: &NSButton) {
+            if let Some(picker) = self.ivars().picker.borrow_mut().as_mut() {
+                picker.show_group(button.tag() as usize);
+            }
+        }
         #[unsafe(method(scene:))]
-        fn scene(&self, item: &NSMenuItem) {
-            let Some(kind) = SCENES.get(item.tag() as usize) else { return };
+        fn scene(&self, button: &NSButton) {
+            let Some(kind) = SCENES.get(button.tag() as usize) else { return };
             // SAFETY: a string is among what the defaults keep.
-            unsafe { NSUserDefaults::standardUserDefaults().setObject_forKey(Some(&NSString::from_str(kind.0)), ns_string!("scene")) };
-            // SAFETY: plain call, on the main thread.
-            if let Some(menu) = unsafe { item.menu() } {
-                for other in menu.itemArray().iter().filter(|i| i.action() == Some(sel!(scene:))) {
-                    other.setState(tick_mark(other.tag() == item.tag()));
-                }
+            unsafe { NSUserDefaults::standardUserDefaults().setObject_forKey(Some(&NSString::from_str(kind.id)), ns_string!("scene")) };
+            if let Some(picker) = self.ivars().picker.borrow().as_ref() {
+                picker.mark(kind.id);
             }
             self.cover();
         }
@@ -83,6 +85,19 @@ define_class!(
             }
             // The tick says what is so, also when the change failed.
             item.setState(tick_mark(starts_at_login()));
+        }
+    }
+
+    // SAFETY: NSObjectProtocol has no rules.
+    unsafe impl NSObjectProtocol for App {}
+
+    // SAFETY: the method is as the protocol says.
+    unsafe impl NSApplicationDelegate for App {
+        /// Opened again while it runs: someone looks for a window.
+        #[unsafe(method(applicationShouldHandleReopen:hasVisibleWindows:))]
+        fn reopened(&self, _: &NSApplication, _: bool) -> bool {
+            self.open_picker();
+            false
         }
     }
 );
@@ -101,6 +116,36 @@ fn hour() -> f64 {
     let units = NSCalendarUnit::Hour | NSCalendarUnit::Minute | NSCalendarUnit::Second;
     let now = NSCalendar::currentCalendar().components_fromDate(units, &NSDate::now());
     now.hour() as f64 + now.minute() as f64 / 60. + now.second() as f64 / 3600.
+}
+
+/// A layer, and pictures to show on it in turn.
+struct Plate {
+    layer: Retained<CALayer>,
+    surfaces: Vec<CFRetained<IOSurfaceRef>>,
+}
+
+impl Plate {
+    fn new(canvas: &Canvas, frame: CGRect) -> Self {
+        let layer = CALayer::new();
+        layer.setFrame(frame);
+        // SAFETY: a constant of the system.
+        layer.setMagnificationFilter(unsafe { kCAFilterNearest });
+        layer.setOpaque(true);
+        Plate { layer, surfaces: (0..3).filter_map(|_| surface(canvas)).collect() }
+    }
+
+    fn show(&mut self, canvas: &Canvas) {
+        // The next one the system is not showing.
+        self.surfaces.rotate_left(1);
+        if let Some(surface) = self.surfaces.iter().find(|s| !s.is_in_use()) {
+            fill(surface, canvas);
+            CATransaction::begin();
+            CATransaction::setDisableActions(true);
+            // SAFETY: an IOSurface is among what a layer takes as its contents.
+            unsafe { self.layer.setContents(Some(surface.as_ref())) };
+            CATransaction::commit();
+        }
+    }
 }
 
 /// Memory the graphics card reads directly: it also matches the colours to the screen, which costs
@@ -139,7 +184,12 @@ impl App {
     /// The scene that was picked last; the first, if none was or it is gone.
     fn kind(&self) -> &'static Kind {
         let kept = NSUserDefaults::standardUserDefaults().stringForKey(ns_string!("scene")).map(|id| id.to_string());
-        SCENES.iter().find(|kind| Some(kind.0) == kept.as_deref()).unwrap_or(&SCENES[0])
+        scenes::named(kept.as_deref())
+    }
+
+    fn open_picker(&self) {
+        let mut picker = self.ivars().picker.borrow_mut();
+        picker.get_or_insert_with(|| Picker::new(self, self.mtm())).open(self.kind().id);
     }
 
     /// One scene on each screen, in place of those that were there.
@@ -156,31 +206,14 @@ impl App {
         let calm = self.ivars().paused.get()
             || NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion();
         for screen in self.ivars().screens.borrow_mut().iter_mut() {
-            // Nothing at all while windows cover the screen.
-            if !screen.window.occlusionState().contains(NSWindowOcclusionState::Visible) {
-                screen.drawn = None;
+            let visible = screen.window.occlusionState().contains(NSWindowOcclusionState::Visible);
+            if !screen.player.step(visible, calm, hour) {
                 continue;
             }
-            let since = screen.drawn.map(|t| t.elapsed().as_secs_f64());
-            if calm && since.is_some_and(|s| s < STILL) {
-                continue;
-            }
-            let hour = hour();
-            if since.is_none() {
-                screen.scene.settle(hour);
-            }
-            screen.scene.tick(hour, if calm { 0. } else { since.unwrap_or(0.).min(0.2) });
-            screen.drawn = Some(Instant::now());
-            // The next one the system is not showing.
-            screen.surfaces.rotate_left(1);
-            if let Some(surface) = screen.surfaces.iter().find(|s| !s.is_in_use()) {
-                fill(surface, screen.scene.canvas());
-                CATransaction::begin();
-                CATransaction::setDisableActions(true);
-                // SAFETY: an IOSurface is among what a layer takes as its contents.
-                unsafe { screen.layer.setContents(Some(surface.as_ref())) };
-                CATransaction::commit();
-            }
+            screen.plate.show(screen.player.scene.canvas());
+        }
+        if let Some(picker) = self.ivars().picker.borrow_mut().as_mut() {
+            picker.draw(calm, hour());
         }
     }
 }
@@ -208,21 +241,16 @@ fn open(screen: &NSScreen, kind: &Kind, mtm: MainThreadMarker) -> Screen {
     window.setBackgroundColor(Some(&NSColor::blackColor()));
 
     // Whole pixels, from the top left: what does not fit hangs over the right and the bottom.
-    let layer = CALayer::new();
     let size = CGSize::new(scene.canvas().width as f64 * scale, scene.canvas().height as f64 * scale);
-    layer.setFrame(CGRect::new(CGPoint::new(0., frame.size.height - size.height), size));
-    // SAFETY: a constant of the system.
-    layer.setMagnificationFilter(unsafe { kCAFilterNearest });
-    layer.setOpaque(true);
+    let plate = Plate::new(scene.canvas(), CGRect::new(CGPoint::new(0., frame.size.height - size.height), size));
     if let Some(view) = window.contentView() {
         view.setWantsLayer(true);
         if let Some(root) = view.layer() {
-            root.addSublayer(&layer);
+            root.addSublayer(&plate.layer);
         }
     }
     window.orderFrontRegardless();
-    let surfaces = (0..3).filter_map(|_| surface(scene.canvas())).collect();
-    Screen { window, layer, scene, surfaces, drawn: None }
+    Screen { window, plate, player: Player::new(scene) }
 }
 
 fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
@@ -233,12 +261,9 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
             let item = menu.addItemWithTitle_action_keyEquivalent(&NSString::from_str(title), Some(action), ns_string!(""));
             item.setTarget(target.map(|t| t.as_ref()));
             item.setState(tick_mark(on));
-            item
         }
     };
-    for (i, kind) in SCENES.iter().enumerate() {
-        add(kind.1, sel!(scene:), Some(app), kind.0 == app.kind().0).setTag(i as isize);
-    }
+    add("Choose a Scene…", sel!(choose:), Some(app), false);
     menu.addItem(&NSMenuItem::separatorItem(mtm));
     add("Pause", sel!(pause:), Some(app), false);
     add("Start at Login", sel!(login:), Some(app), starts_at_login());
@@ -247,7 +272,7 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
 
     let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
     item.setMenu(Some(&menu));
-    let icon = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(include_bytes!("../assets/tray.png")));
+    let icon = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(include_bytes!("../../assets/tray.png")));
     if let (Some(button), Some(icon)) = (item.button(mtm), icon) {
         icon.setSize(NSSize::new(18., 18.));
         icon.setTemplate(true);
@@ -255,6 +280,19 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
         button.setImage(Some(&icon));
     }
     item
+}
+
+/// A menu that is never seen, for the keys that close the picker and quit.
+fn shortcuts(mtm: MainThreadMarker) -> Retained<NSMenu> {
+    let (bar, menu, item) = (NSMenu::new(mtm), NSMenu::new(mtm), NSMenuItem::new(mtm));
+    // SAFETY: both are methods of whoever gets the key: the window, and NSApplication.
+    unsafe {
+        menu.addItemWithTitle_action_keyEquivalent(ns_string!("Close"), Some(sel!(performClose:)), ns_string!("w"));
+        menu.addItemWithTitle_action_keyEquivalent(ns_string!("Quit Pixel Valley"), Some(sel!(terminate:)), ns_string!("q"));
+    }
+    item.setSubmenu(Some(&menu));
+    bar.addItem(&item);
+    bar
 }
 
 pub fn run() {
@@ -275,7 +313,13 @@ pub fn run() {
     timer.setTolerance(FRAME / 5.);
     // SAFETY: a constant of the system. The common modes go on while a menu is open.
     unsafe { NSRunLoop::mainRunLoop().addTimer_forMode(&timer, NSRunLoopCommonModes) };
+    ns_app.setDelegate(Some(ProtocolObject::from_ref(&*app)));
+    ns_app.setMainMenu(Some(&shortcuts(mtm)));
     app.ivars().tray.replace(Some(tray(&app, mtm)));
     app.cover();
+    // The first time, there is a scene to choose.
+    if NSUserDefaults::standardUserDefaults().stringForKey(ns_string!("scene")).is_none() {
+        app.open_picker();
+    }
     ns_app.run();
 }

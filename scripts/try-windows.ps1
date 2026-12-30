@@ -1,0 +1,92 @@
+# Runs an installed Pixel Valley as a person would, on a desktop nobody minds, and takes pictures of
+# it: the picker opens the first time, a click on a card changes the scene, and it stays light.
+param([string]$Program, [string]$Pictures)
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force $Pictures | Out-Null
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class Win {
+  public delegate bool Each(IntPtr w, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr w, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr w, Each e, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+  [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr w);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
+  static string Read(Func<IntPtr, StringBuilder, int, int> f, IntPtr w) { var s = new StringBuilder(200); f(w, s, 200); return s.ToString(); }
+  public static string Class(IntPtr w) { return Read(GetClassName, w); }
+  public static IntPtr Child(IntPtr parent, string cls, string text) {
+    IntPtr found = IntPtr.Zero;
+    EnumChildWindows(parent, (w, l) => { if (Class(w) == cls && Read(GetWindowText, w).StartsWith(text)) { found = w; return false; } return true; }, IntPtr.Zero);
+    return found;
+  }
+  public static List<string> Tree(IntPtr parent) {
+    var list = new List<string>();
+    EnumChildWindows(parent, (w, l) => { list.Add(Class(w) + " in " + Class(GetParent(w)) + (IsWindowVisible(w) ? "" : " (hidden)")); return true; }, IntPtr.Zero);
+    return list;
+  }
+}
+'@
+function Picture($name) {
+  $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $bitmap = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+  [System.Drawing.Graphics]::FromImage($bitmap).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+  $bitmap.Save("$Pictures\$name.png")
+  return $bitmap
+}
+function Colours($bitmap) {
+  $seen = @{}
+  for ($x = 5; $x -lt $bitmap.Width; $x += 13) { for ($y = 5; $y -lt $bitmap.Height - 60; $y += 11) { $seen[$bitmap.GetPixel($x, $y).ToArgb()] = 1 } }
+  return $seen.Count
+}
+
+if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+$before = Colours (Picture 'before')
+$app = Start-Process $Program -PassThru
+Start-Sleep 6
+Picture 'picker' | Out-Null
+$picker = [Win]::FindWindow('PixelValleyPicker', $null)
+if ($picker -eq [IntPtr]::Zero) { throw 'the picker did not open the first time' }
+$group = [Win]::Child($picker, 'Button', 'Landscapes')
+[Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+Start-Sleep 1
+Picture 'landscapes' | Out-Null
+$pictures = @{}
+foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Plain') {
+  $button = [Win]::Child($picker, 'Button', $card)
+  if ($button -eq [IntPtr]::Zero) { throw "no card for $card" }
+  [Win]::SendMessage($button, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+  Start-Sleep 2
+  "kept: " + (Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene
+}
+if ((Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene -ne 'plain') { throw 'a click on a card did not change the scene' }
+[Win]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+Start-Sleep 2
+if ([Win]::FindWindow('PixelValleyPicker', $null) -ne [IntPtr]::Zero) { throw 'the picker did not close' }
+$after = Colours (Picture 'desktop')
+"windows of the desktop:"; [Win]::Tree([Win]::FindWindow('Progman', $null))
+"colours on the desktop: $before before, $after after"
+$app.Refresh()
+if ($app.HasExited) { throw "it stopped, with $($app.ExitCode)" }
+$start = $app.TotalProcessorTime; Start-Sleep 15; $app.Refresh()
+"processor: {0:n1}% of one core; memory: {1:n0} MB" -f (($app.TotalProcessorTime - $start).TotalSeconds / 15 * 100), ($app.PrivateMemorySize64 / 1MB)
+
+# Opened again, it only shows the picker.
+Start-Process $Program -Wait
+Start-Sleep 2
+if ([Win]::FindWindow('PixelValleyPicker', $null) -eq [IntPtr]::Zero) { throw 'the picker did not open again' }
+if (@(Get-Process 'Pixel Valley').Count -ne 1) { throw 'it runs twice' }
+
+# The desktop starts again, and it comes back to it.
+[Win]::PostMessage([Win]::FindWindow('PixelValleyPicker', $null), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+Stop-Process -Name explorer -Force; Start-Sleep 10
+if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+$again = Colours (Picture 'after-explorer')
+"colours after the desktop started again: $again"
+if ($after -lt 100) { throw 'the scene is not on the desktop' }
+if ($again -lt 100) { throw 'the scene did not come back when the desktop started again' }
