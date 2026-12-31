@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FAQs: Rust Wallpapers</title>
-  <meta name="description" content="How to get Rust Wallpapers today, which systems it runs on, what it asks of a battery, and other questions about it.">
+  <meta name="description" content="How to get Rust Wallpapers, which systems it runs on, what it asks of a battery, and other questions about it.">
   <meta name="theme-color" content="#fefdf9" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#161617" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="icon.png">
@@ -31,19 +31,24 @@
     <h1>Good questions.</h1>
 
     <h2>What is it?</h2>
-    <p>A free app that puts a live pixel-art scene behind your desktop icons: a valley, a lake, dunes, a city, a hill with a wolf, and the swords of two games. Each follows your own clock, so the sun crosses the sky, the lamps come on and the stars come out. Every pixel is drawn by code as it runs. No scene uses an image or a video, and there is no browser inside.</p>
+    <p>A free app that puts a live pixel-art scene behind your desktop icons: a valley, a lake, dunes, a city, a hill with a wolf, and swords out of ten games. Each follows your own clock, so the sun crosses the sky, the lamps come on and the stars come out. Every pixel is drawn by code as it runs. No scene uses an image or a video, and there is no browser inside.</p>
 
     <h2>Which systems does it run on?</h2>
-    <p>macOS 13 or later, on Apple silicon and Intel, and Windows 10 and 11.</p>
+    <p>macOS 13 or later, on Apple silicon and Intel, and Windows 10 and 11. There is also a first version for phones, with Android 8 or later on 64-bit ARM.</p>
 
-    <h2 id="get">How do I get it today?</h2>
-    <p>Ready-made installers are on their way, but there are none to download yet. Today it is built from its source, which needs Rust, through <a href="https://rustup.rs/">rustup</a>. Then, in a terminal:</p>
+    <h2>And the iPhone?</h2>
+    <p>No. iOS does not let an app set or move the wallpaper.</p>
+
+    <h2 id="get">How do I get it?</h2>
+    <p><a href="https://github.com/joaomelorodrigues/rust-wallpapers/releases/latest">Download it from GitHub</a>, free: the <code>.dmg</code> for a Mac, the <code>.exe</code> for Windows, the <code>.apk</code> for Android.</p>
+    <p>Windows warns that it does not know the app, because the installer has no paid certificate: choose More info, then Run anyway. Android asks to allow installs from your browser. Then open the app, choose a scene, and tap Set wallpaper.</p>
+    <p>Or build it from its source, which needs Rust, through <a href="https://rustup.rs/">rustup</a>. In a terminal, on a Mac or Windows:</p>
     <pre tabindex="0" role="region" aria-label="Commands to build and run it"><code>git clone https://github.com/joaomelorodrigues/rust-wallpapers
 cd rust-wallpapers
 cargo run --release</code></pre>
 
     <h2>Is it kind to my battery?</h2>
-    <p>It is made to be. It draws fifteen frames a second, each in 0.2 to 1.3 ms on an M1 Max, and nothing at all while windows cover it. The Mac app is 3.4 MB on disk. You can also pause it from its menu whenever you like.</p>
+    <p>It is made to be. It draws fifteen frames a second, each in 0.2 to 1.3 ms on an M1 Max, and nothing at all while windows cover it. The Mac app is 3.4 MB on disk. You can also pause it from its menu whenever you like. On Android it rests too when an app covers it, but how much battery it takes over a day is not measured yet.</p>
 
     <h2>Does it cover my icons?</h2>
     <p>No. It moves behind them, where your wallpaper is, and your desktop works as it always did.</p>
@@ -58,7 +63,7 @@ cargo run --release</code></pre>
     <p>No. It is made in Rust, the programming language, and that is all the name means. It is an independent project, not affiliated with the Rust Foundation.</p>
 
     <h2>Are the game scenes official?</h2>
-    <p>No. Monado Plain is a fan’s homage to Xenoblade Chronicles, and Master Sword Pedestal to The Legend of Zelda: Breath of the Wild. They are drawn from scratch, and not made or approved by Nintendo or Monolith Soft.</p>
+    <p>No. They are a fan’s homages, drawn from scratch: to Xenoblade Chronicles, The Legend of Zelda, Final Fantasy VII, Dark Souls, Warcraft, Minecraft, Halo, Ghost of Tsushima, Hollow Knight and The Witcher. None is made or approved by the owners of the games, to whom the swords, names and places belong.</p>
 
     <h2>Can I add a scene of my own?</h2>
     <p>Yes, and one command gives you a scene that already works, to change as you like. <a href="create.html">Create your own</a> shows how. No code? You can send an idea.</p>
