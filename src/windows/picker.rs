@@ -276,10 +276,11 @@ fn scroll_to(list: HWND, place: i32) {
 }
 
 pub unsafe extern "system" fn on_list_message(list: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let row = (40. * dpr()) as i32;
+    // Not `dpr` for every message: some come in the middle of something.
+    let row = || (40. * dpr()) as i32;
     match message {
         WM_VSCROLL => {
-            let info = scroll_info(list, SIF_ALL);
+            let (info, row) = (scroll_info(list, SIF_ALL), row());
             match (w & 0xffff) as i32 {
                 SB_LINEUP => scroll_to(list, info.nPos - row),
                 SB_LINEDOWN => scroll_to(list, info.nPos + row),
@@ -291,7 +292,7 @@ pub unsafe extern "system" fn on_list_message(list: HWND, message: u32, w: WPARA
         }
         WM_MOUSEWHEEL => {
             let turned = (w >> 16) as u16 as i16 as i32;
-            scroll_to(list, scroll_info(list, SIF_POS).nPos - turned * row * 2 / 120);
+            scroll_to(list, scroll_info(list, SIF_POS).nPos - turned * row() * 2 / 120);
         }
         WM_COMMAND => {
             // The keyboard came to a card: it is to be seen, all of it. Not under a click, which would miss.
@@ -324,6 +325,12 @@ pub unsafe extern "system" fn on_list_message(list: HWND, message: u32, w: WPARA
 
 /// The next frame of every card that can be seen.
 pub fn draw(calm: bool) {
+    // SAFETY: plain calls. This one asks the windows under the pointer, so before anything is borrowed.
+    let under = unsafe {
+        let mut at: POINT = zeroed();
+        GetCursorPos(&mut at);
+        WindowFromPoint(at)
+    };
     PICKER.with_borrow_mut(|p| {
         let Some(p) = p else { return };
         // SAFETY: plain calls about windows of this thread; none of them sends a message.
@@ -331,9 +338,6 @@ pub fn draw(calm: bool) {
             if calm || IsWindowVisible(p.window) == 0 || IsIconic(p.window) != 0 {
                 return;
             }
-            let mut at: POINT = zeroed();
-            GetCursorPos(&mut at);
-            let under = WindowFromPoint(at);
             let hour = hour();
             for i in 0..p.cards.len() {
                 let button = p.cards[i].0;

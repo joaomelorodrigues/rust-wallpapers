@@ -25,7 +25,7 @@ const KEYS: [Key; 9] = [
     Key { hour: 24., ..NIGHT },
 ];
 
-const PAINTS: [Paint; 36] = [
+const PAINTS: [Paint; 44] = [
     // The mist between the trees, from the clearing into the dark.
     Paint::Depth(1.), Paint::Depth(0.88), Paint::Depth(0.76), Paint::Depth(0.64), Paint::Depth(0.52), Paint::Depth(0.4),
     Paint::Depth(0.28), Paint::Depth(0.17), Paint::Depth(0.07), Paint::Depth(-0.2),
@@ -37,36 +37,108 @@ const PAINTS: [Paint; 36] = [
     Paint::Lit(0xfcf4c0, 0.), Paint::Lit(0xd8c484, 0.), Paint::Lit(0xa08c5c, 0.), Paint::Lit(0x645c44, 0.), Paint::Lit(0x343c34, 0.),
     // Moss.
     Paint::Lit(0xdcf854, 0.), Paint::Lit(0x9cd43c, 0.), Paint::Lit(0x5c9c34, 0.), Paint::Lit(0x2c6834, 0.),
-    // The sword: steel in light and in shade, its hilt, light and dark, gold; and a flower.
-    Paint::Lamp(0xf0fcff, 0xd8f4ff), Paint::Lamp(0x90b4d8, 0x78b0e8), Paint::Lamp(0x4c5cc8, 0x4458c0), Paint::Lamp(0x24286c, 0x20286c),
-    Paint::Lamp(0xf8cc48, 0xd8b050), Paint::Lamp(0xe4f4ff, 0x90e4ff), Paint::Lamp(0x74a8e8, 0x4c9cf0),
+    // The sword: its hilt, the ribbon round it and its gold, each in light, plain and in shade.
+    Paint::Lamp(0xa8b4ff, 0x90a0f8), Paint::Lamp(0x6870b4, 0x5864b4), Paint::Lamp(0x222c60, 0x1c2660),
+    Paint::Lamp(0x94d060, 0x74bc5c), Paint::Lamp(0x5c9044, 0x447840), Paint::Lamp(0x1c4424, 0x18381f),
+    Paint::Lamp(0xfff0a8, 0xf4e098), Paint::Lamp(0xffb828, 0xe8a42c), Paint::Lamp(0x94600c, 0x78500e),
+    // Its blade: the edge in light, the flat, what is cut in it, and the edge in shade.
+    Paint::Lamp(0xfcffff, 0xe8fcff), Paint::Lamp(0xa0dcec, 0x90dcf8), Paint::Lamp(0x5ca4bc, 0x4898c8), Paint::Lamp(0x4c7498, 0x3c74ac),
+    // A flower.
+    Paint::Lamp(0xe4f4ff, 0x90e4ff), Paint::Lamp(0x74a8e8, 0x4c9cf0),
 ];
 const MIST: u8 = PAINT;
 const BARK: u8 = PAINT + 10;
 const LEAF: u8 = PAINT + 15;
 const STONE: u8 = PAINT + 20;
 const MOSS: u8 = PAINT + 25;
-const STEEL: u8 = PAINT + 29;
-const HILT: u8 = PAINT + 31;
-const GOLD: u8 = PAINT + 33;
-const FLOWER: u8 = PAINT + 34;
+const HILT: u8 = PAINT + 29;
+const RIBBON: u8 = PAINT + 32;
+const GOLD: u8 = PAINT + 35;
+const STEEL: u8 = PAINT + 38;
+const FLOWER: u8 = PAINT + 42;
 
-/// The sword in 100 by 300, its point in the stone; what comes later covers what came before.
-const PARTS: [(u8, Shape); 12] = [
-    (STEEL, &[(39., 118.), (50., 118.), (50., 300.), (41., 300.)]),
-    (STEEL + 1, &[(50., 118.), (61., 118.), (59., 300.), (50., 300.)]),
-    (HILT + 1, &[(37., 108.), (63., 108.), (60., 142.), (50., 150.), (40., 142.)]),
-    // The guard, a pair of wings that hang.
-    (HILT, &[(50., 84.), (34., 80.), (14., 86.), (2., 102.), (6., 122.), (16., 108.), (30., 106.), (42., 116.), (50., 118.)]),
-    (HILT + 1, &[(50., 84.), (66., 80.), (86., 86.), (98., 102.), (94., 122.), (84., 108.), (70., 106.), (58., 116.), (50., 118.)]),
-    (HILT, &[(43., 18.), (50., 18.), (50., 86.), (43., 86.)]),
-    (HILT + 1, &[(50., 18.), (57., 18.), (57., 86.), (50., 86.)]),
-    (GOLD, &[(41., 34.), (59., 34.), (59., 39.), (41., 39.)]),
-    (GOLD, &[(41., 60.), (59., 60.), (59., 65.), (41., 65.)]),
-    (HILT, &[(50., 0.), (61., 11.), (50., 24.), (39., 11.)]),
-    (GOLD, &[(50., 6.), (56., 12.), (50., 18.), (44., 12.)]),
-    (GOLD, &[(50., 88.), (59., 99.), (50., 111.), (41., 99.)]),
+// The sword is measured from its model in the game: 1000 wide, its middle at 500, from 45 down to its
+// point at 3899. What comes later covers what came before.
+
+/// The left wing of the guard, with its colour there and in the right one.
+const WING: [(u8, u8, Shape); 10] = [
+    (HILT + 1, HILT + 2, &[(333., 900.), (400., 933.), (466., 945.), (425., 1015.), (400., 1040.), (345., 1013.), (301., 965.), (318., 940.)]),
+    (HILT, HILT + 1, &[(312., 940.), (380., 973.), (434., 994.), (424., 1015.), (375., 996.), (312., 958.)]),
+    (HILT + 2, HILT + 1, &[(243., 773.), (295., 825.), (350., 865.), (400., 892.), (430., 918.), (468., 937.), (466., 945.), (400., 933.), (333., 900.), (302., 875.), (275., 840.)]),
+    (HILT, HILT + 2, &[(243., 773.), (275., 840.), (275., 843.), (242., 840.)]),
+    // Three feathers, and the dark between them.
+    (HILT + 1, HILT + 2, &[(242., 840.), (275., 843.), (203., 900.), (148., 975.), (90., 1085.), (46., 1095.), (112., 975.), (180., 893.)]),
+    (HILT + 2, HILT + 1, &[(275., 843.), (275., 872.), (232., 908.), (185., 975.), (133., 1072.), (90., 1085.), (148., 975.), (203., 900.)]),
+    (HILT, HILT + 2, &[(275., 872.), (303., 875.), (250., 920.), (212., 975.), (167., 1064.), (133., 1072.), (185., 975.), (232., 908.)]),
+    (HILT + 2, HILT + 1, &[(303., 875.), (305., 902.), (280., 925.), (248., 970.), (207., 1052.), (167., 1064.), (212., 975.), (250., 920.)]),
+    (HILT + 1, HILT + 2, &[(305., 902.), (333., 900.), (300., 932.), (270., 970.), (232., 1047.), (207., 1052.), (248., 970.), (280., 925.)]),
+    (HILT + 2, HILT + 1, &[(333., 900.), (333., 922.), (300., 965.), (263., 1038.), (232., 1047.), (270., 970.), (300., 932.)]),
 ];
+/// The rest, with its colour left and right of a line down it.
+const BODY: [(u8, u8, f64, Shape); 24] = [
+    // The blade, wide where the crest is cut in it.
+    (STEEL, STEEL + 3, 500., &[(411., 1158.), (589., 1158.), (589., 1330.), (612., 1363.), (649., 1402.), (649., 1472.), (632., 1503.), (624., 1530.), (614., 3500.), (580., 3700.), (500., 3899.), (420., 3700.), (386., 3500.), (377., 1530.), (370., 1503.), (351., 1472.), (351., 1402.), (390., 1363.), (411., 1330.)]),
+    (STEEL + 1, STEEL + 1, 500., &[(449., 1125.), (462., 1112.), (488., 1096.), (514., 1096.), (543., 1112.), (556., 1135.), (556., 1333.), (578., 1363.), (625., 1400.), (648., 1411.), (648., 1463.), (628., 1474.), (605., 1492.), (578., 1535.), (568., 3480.), (500., 3640.), (436., 3480.), (429., 1540.), (400., 1490.), (351., 1465.), (351., 1410.), (395., 1385.), (430., 1355.), (447., 1333.)]),
+    (STEEL + 2, STEEL + 2, 500., &[(430., 1406.), (497., 1406.), (464., 1461.)]),
+    (STEEL + 2, STEEL + 2, 500., &[(503., 1406.), (572., 1406.), (537., 1461.)]),
+    (STEEL + 2, STEEL + 2, 500., &[(468., 1464.), (535., 1464.), (502., 1517.)]),
+    (STEEL + 2, STEEL + 2, 500., &[(482., 1357.), (497., 1357.), (497., 1396.), (482., 1396.)]),
+    (STEEL + 2, STEEL + 2, 500., &[(504., 1357.), (519., 1357.), (519., 1396.), (504., 1396.)]),
+    (GOLD, GOLD + 1, 500., &[(394., 1159.), (443., 1159.), (443., 1200.), (394., 1200.)]),
+    (GOLD, GOLD + 1, 500., &[(557., 1159.), (606., 1159.), (606., 1200.), (557., 1200.)]),
+    // What holds it.
+    (HILT, HILT, 500., &[(402., 1040.), (428., 1015.), (440., 1060.), (446., 1130.), (443., 1158.), (411., 1158.), (408., 1090.)]),
+    (HILT + 2, HILT + 2, 500., &[(572., 1010.), (598., 1040.), (592., 1090.), (590., 1158.), (557., 1158.), (556., 1100.), (560., 1060.)]),
+    (HILT + 1, HILT + 1, 500., &[(500., 896.), (440., 990.), (428., 1015.), (440., 1060.), (446., 1130.), (462., 1112.), (488., 1096.), (514., 1096.), (543., 1112.), (556., 1135.), (556., 1080.), (572., 1010.), (550., 965.)]),
+    // The round of the guard.
+    (HILT + 1, HILT + 2, 515., &[(361., 852.), (639., 852.), (600., 892.), (570., 918.), (532., 937.), (500., 896.), (468., 937.), (430., 918.), (400., 892.)]),
+    (HILT + 1, HILT + 2, 465., &[(424., 787.), (576., 787.), (639., 815.), (361., 815.)]),
+    (HILT, HILT + 1, 490., &[(361., 815.), (543., 815.), (543., 852.), (361., 852.)]),
+    (HILT + 2, HILT + 2, 500., &[(543., 815.), (639., 815.), (639., 852.), (543., 852.)]),
+    (HILT, HILT + 2, 523., &[(424., 765.), (576., 765.), (576., 787.), (424., 787.)]),
+    // Its stone.
+    (GOLD + 1, GOLD + 2, 500., &[(500., 897.), (551., 983.), (513., 1045.), (513., 1092.), (500., 1107.), (487., 1092.), (487., 1045.), (450., 983.)]),
+    (GOLD, GOLD + 1, 500., &[(500., 930.), (534., 983.), (500., 1030.), (468., 983.)]),
+    // The pommel.
+    (HILT + 1, HILT + 2, 516., &[(429., 148.), (571., 148.), (607., 184.), (572., 228.), (427., 228.), (390., 184.)]),
+    (HILT, HILT + 2, 500., &[(470., 47.), (528., 47.), (571., 148.), (500., 143.), (429., 148.)]),
+    (HILT, HILT + 2, 521., &[(427., 224.), (572., 224.), (572., 248.), (427., 248.)]),
+    (HILT, HILT + 1, 492., &[(447., 248.), (516., 248.), (516., 765.), (447., 765.)]),
+    (HILT + 2, HILT + 2, 500., &[(516., 248.), (553., 248.), (553., 765.), (516., 765.)]),
+];
+/// Where the sword goes into the stone.
+const SUNK: f64 = 2500.;
+
+/// The colour number at a point of the sword; 0 is none.
+fn sword(x: f64, y: f64) -> u8 {
+    if (248. ..765.).contains(&y) && (440. ..558.).contains(&x) {
+        // A ribbon goes round the grip both ways. A little wider where it crosses, or few pixels lose it.
+        let near = |slope: f64| ((y - 380. - (x - 500.) * slope + 63.).rem_euclid(125.5) - 63.).abs() < 28. - (x - 500.).abs() * 0.24;
+        if near(1.12) || near(-1.12) {
+            return RIBBON + if x < 497. { 0 } else if x < 516. { 1 } else { 2 };
+        }
+    }
+    if let Some((left, right, at, _)) = BODY.iter().rev().find(|part| inside(part.3, x, y)) {
+        return if x < *at { *left } else { *right };
+    }
+    let part = |x: f64| WING.iter().rev().find(|part| inside(part.2, x, y));
+    if x < 500. { part(x).map_or(0, |p| p.0) } else { part(1000. - x).map_or(0, |p| p.1) }
+}
+
+/// What most of a pixel is: its colours are many times smaller than it.
+fn sword_pixel(x: f64, y: f64, size: f64) -> u8 {
+    const N: usize = 6;
+    let mut seen = [0u8; N * N];
+    for (i, cell) in seen.iter_mut().enumerate() {
+        let part = |n: usize| (n as f64 + 0.5) / N as f64;
+        *cell = sword(x + part(i % N) * size, y + part(i / N) * size);
+    }
+    if seen.iter().filter(|c| **c != 0).count() * 2 < N * N {
+        return 0;
+    }
+    let often = |c: u8| seen.iter().filter(|s| **s == c).count();
+    seen.iter().copied().filter(|c| *c != 0).max_by_key(|c| often(*c)).unwrap_or(0)
+}
 
 struct Blade {
     x: f64,
@@ -271,22 +343,23 @@ impl Grove {
         }
 
         // The stone that holds the sword.
-        let tall = floor * 0.235;
-        let base = (tall * 0.26).max(5.);
-        for y in 0..round(tall * 0.15).max(3) {
+        let tall = floor * 0.4;
+        let base = tall * 0.17;
+        for y in 0..round(tall * 0.09).max(3) {
             let half = round(base * (0.8 + y as f64 / tall * 1.6));
             for x in -half..=half {
                 let v = if y < 2 { 0.12 } else { 0.5 + x as f64 / half as f64 * 0.24 + noise(x as f64 / 3., y as f64) * 0.2 };
                 stage.set(foot.0 + x, foot.1 + y, STONE + shade(v, 5, x, y));
             }
         }
-        let size = tall / 300.;
-        let mut sword = vec![];
+        let size = (SUNK - 45.) / tall;
+        let mut cells = vec![];
         for y in 0..round(tall) {
-            for x in -round(50. * size)..=round(50. * size) {
-                let (px, py) = (50. + x as f64 / size, (y as f64 + 0.5) / size);
-                if let Some(part) = PARTS.iter().rev().find(|(_, shape)| inside(shape, px, py)) {
-                    sword.push((foot.0 + x, foot.1 + 1 - round(tall) + y, part.0));
+            let half = round(460. / size);
+            for x in -half..=half {
+                let cell = sword_pixel(500. + (x as f64 - 0.5) * size, 45. + y as f64 * size, size);
+                if cell != 0 {
+                    cells.push((foot.0 + x, foot.1 + 1 - round(tall) + y, cell));
                 }
             }
         }
@@ -336,7 +409,7 @@ impl Grove {
         blades.sort_by(|a, b| a.foot.total_cmp(&b.foot));
         let flowers = [(-0.215, 0.615), (-0.24, 0.6), (0.2, 0.61), (0.235, 0.635), (0.29, 0.86), (-0.19, 0.93), (0.25, 0.92), (-0.235, 0.9)];
         let flowers = flowers.map(|(x, y)| (round(mid(x)), round(floor * y))).to_vec();
-        Grove { stage, rays, blades, sword, foot, tall, flowers, floor }
+        Grove { stage, rays, blades, sword: cells, foot, tall, flowers, floor }
     }
 }
 
@@ -365,14 +438,14 @@ impl Scene for Grove {
         // The sword, in a light of its own that breathes.
         let (x, y) = (self.foot.0 as f64, self.foot.1 as f64 - self.tall * 0.55);
         let pulse = 0.84 + 0.16 * (now * 0.9).sin();
-        canvas.glow(x, y, round(self.tall * 0.95), [50., 130., 235.], (0.3 + 0.2 * lamps) * pulse);
-        canvas.glow(x, y, round(self.tall * 0.45), [70., 150., 235.], (0.22 + 0.2 * lamps) * pulse);
-        let gleam = now % 8. / 1.4 * self.tall;
+        canvas.glow(x, y, round(self.tall * 0.72), [50., 130., 235.], (0.26 + 0.2 * lamps) * pulse);
+        canvas.glow(x, y, round(self.tall * 0.36), [70., 150., 235.], (0.14 + 0.2 * lamps) * pulse);
+        let gleam = now % 9. / 1.4 * self.tall;
         for (x, y, cell) in &self.sword {
             canvas.put(*x as f64, *y as f64, lut[*cell as usize]);
             let down = (y - self.foot.1) as f64 + self.tall + (x - self.foot.0) as f64;
-            if (down - gleam).abs() < self.tall * 0.06 && *x >= 0 && *x < canvas.width && *y >= 0 {
-                canvas.add((y * canvas.width + x) as usize, [90.; 3]);
+            if (down - gleam).abs() < self.tall * 0.035 && *x >= 0 && *x < canvas.width && *y >= 0 {
+                canvas.add((y * canvas.width + x) as usize, [60.; 3]);
             }
         }
 
