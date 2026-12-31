@@ -81,6 +81,19 @@ pub fn inside(shape: Shape, x: f64, y: f64) -> bool {
     odd
 }
 
+/// What most of a pixel is, `size` wide from `x` and `y` on, in a picture whose colours are many times
+/// smaller than it; 0 is nothing.
+pub fn most(x: f64, y: f64, size: f64, picture: impl Fn(f64, f64) -> u8) -> u8 {
+    const N: usize = 6;
+    let part = |n: usize| (n as f64 + 0.5) / N as f64 * size;
+    let seen: [u8; N * N] = std::array::from_fn(|i| picture(x + part(i % N), y + part(i / N)));
+    if seen.iter().filter(|c| **c != 0).count() * 2 < N * N {
+        return 0;
+    }
+    let often = |c: u8| seen.iter().filter(|s| **s == c).count();
+    seen.iter().copied().filter(|c| *c != 0).max_by_key(|c| often(*c)).unwrap_or(0)
+}
+
 /// How much night there is, from 0 to 1.
 pub fn night(h: f64) -> f64 {
     clamp(1. - smooth(5.2, 6.6, h) + smooth(19.6, 22., h))

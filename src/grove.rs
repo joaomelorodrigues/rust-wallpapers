@@ -141,21 +141,6 @@ fn sword(x: f64, y: f64) -> u8 {
     if x < 500. { part(x).map_or(0, |p| p.0) } else { part(1000. - x).map_or(0, |p| p.1) }
 }
 
-/// What most of a pixel is: its colours are many times smaller than it.
-fn sword_pixel(x: f64, y: f64, size: f64) -> u8 {
-    const N: usize = 6;
-    let mut seen = [0u8; N * N];
-    for (i, cell) in seen.iter_mut().enumerate() {
-        let part = |n: usize| (n as f64 + 0.5) / N as f64;
-        *cell = sword(x + part(i % N) * size, y + part(i / N) * size);
-    }
-    if seen.iter().filter(|c| **c != 0).count() * 2 < N * N {
-        return 0;
-    }
-    let often = |c: u8| seen.iter().filter(|s| **s == c).count();
-    seen.iter().copied().filter(|c| *c != 0).max_by_key(|c| often(*c)).unwrap_or(0)
-}
-
 // ------------------------------------------------------------------ Who lives here
 
 type Sprite = &'static [&'static str];
@@ -546,7 +531,7 @@ impl Grove {
         for y in 0..round(tall) {
             let half = round(460. / size);
             for x in -half..=half {
-                let cell = sword_pixel(500. + (x as f64 - 0.5) * size, 45. + y as f64 * size, size);
+                let cell = most(500. + (x as f64 - 0.5) * size, 45. + y as f64 * size, size, sword);
                 if cell != 0 {
                     cells.push((foot.0 + x, foot.1 + 1 - round(tall) + y, cell));
                 }
