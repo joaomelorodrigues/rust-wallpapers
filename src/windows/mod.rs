@@ -383,7 +383,7 @@ pub fn run() {
             return;
         }
         let program = GetModuleHandleW(null());
-        for (name, handler) in [(w!("PixelValley"), on_message as unsafe extern "system" fn(_, _, _, _) -> _), (w!("PixelValleyScene"), DefWindowProcW), (picker::CLASS, picker::on_message)] {
+        for (name, handler) in [(w!("PixelValley"), on_message as unsafe extern "system" fn(_, _, _, _) -> _), (w!("PixelValleyScene"), DefWindowProcW), (picker::CLASS, picker::on_message), (picker::LIST, picker::on_list_message)] {
             let mut class: WNDCLASSW = zeroed();
             class.lpfnWndProc = Some(handler);
             class.hInstance = program;

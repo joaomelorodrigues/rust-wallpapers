@@ -67,6 +67,20 @@ pub fn steps(a: f64, b: f64) -> impl Iterator<Item = f64> {
     (0..).map(move |n| a + n as f64).take_while(move |v| *v <= b)
 }
 
+/// Corners, in turn.
+pub type Shape = &'static [(f64, f64)];
+
+pub fn inside(shape: Shape, x: f64, y: f64) -> bool {
+    let mut odd = false;
+    for (i, a) in shape.iter().enumerate() {
+        let b = shape[(i + 1) % shape.len()];
+        if (a.1 > y) != (b.1 > y) && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0 {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
 /// How much night there is, from 0 to 1.
 pub fn night(h: f64) -> f64 {
     clamp(1. - smooth(5.2, 6.6, h) + smooth(19.6, 22., h))

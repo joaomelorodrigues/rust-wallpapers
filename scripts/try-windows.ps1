@@ -31,6 +31,7 @@ public static class Win {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Area a);
   [DllImport("user32.dll")] static extern long GetWindowLongPtrW(IntPtr w, int i);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr w, int a, out int v, int n);
+  public static int Top(IntPtr w) { Area a; GetWindowRect(w, out a); return a.Top; }
   public static List<string> Big(int wide, int high) {
     var list = new List<string>();
     EnumWindows((w, l) => {
@@ -75,18 +76,26 @@ Start-Sleep 6
 Picture 'picker' | Out-Null
 $picker = [Win]::Find('PixelValleyPicker')
 if ($picker -eq [IntPtr]::Zero) { throw 'the picker did not open the first time' }
+$list = [Win]::Child($picker, 'PixelValleyCards', '')
+$last = [Win]::Child($picker, 'Button', 'Wolf Hill')
+$high = [Win]::Top($last)
+[Win]::SendMessage($list, 0x20A, [IntPtr](-120 * 20 * 65536), [IntPtr]::Zero) | Out-Null
+Start-Sleep 1
+"the wheel moved the cards by $($high - [Win]::Top($last))"
+if ($high - [Win]::Top($last) -lt 50) { throw 'the wheel does not move the cards' }
+Picture 'scrolled' | Out-Null
 $group = [Win]::Child($picker, 'Button', 'Landscapes')
 [Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 1
 Picture 'landscapes' | Out-Null
-foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Plain') {
+foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Grove') {
   $button = [Win]::Child($picker, 'Button', $card)
   if ($button -eq [IntPtr]::Zero) { throw "no card for $card" }
   [Win]::SendMessage($button, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
   Start-Sleep 2
   "kept: " + (Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene
 }
-if ((Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene -ne 'plain') { throw 'a click on a card did not change the scene' }
+if ((Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene -ne 'grove') { throw 'a click on a card did not change the scene' }
 [Win]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 2
 if ([Win]::Find('PixelValleyPicker') -ne [IntPtr]::Zero) { throw 'the picker did not close' }

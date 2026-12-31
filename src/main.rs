@@ -3,6 +3,7 @@
 mod art;
 mod city;
 mod dunes;
+mod grove;
 mod hill;
 mod lake;
 mod plain;

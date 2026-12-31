@@ -55,7 +55,6 @@ const LINE: u8 = PAINT + 13;
 const WRECK: u8 = PAINT + 14;
 const FLOWER: u8 = PAINT + 19;
 
-type Shape = &'static [(f64, f64)];
 /// The sword in 460 by 840, painted in this order: what comes later covers what came before.
 const PARTS: [(u8, Shape); 15] = [
     // The copper back, its shade first.
@@ -89,16 +88,6 @@ const LINES: [(f64, Shape); 4] = [
     (9., &[(308., 656.), (316., 694.), (336., 742.)]),
 ];
 
-fn inside(shape: Shape, x: f64, y: f64) -> bool {
-    let mut odd = false;
-    for (i, a) in shape.iter().enumerate() {
-        let b = shape[(i + 1) % shape.len()];
-        if (a.1 > y) != (b.1 > y) && x < (b.0 - a.0) * (y - a.1) / (b.1 - a.1) + a.0 {
-            odd = !odd;
-        }
-    }
-    odd
-}
 fn near(line: Shape, x: f64, y: f64) -> f64 {
     let to = |p: &[(f64, f64)]| {
         let ((ax, ay), (bx, by)) = (p[0], p[1]);

@@ -4,18 +4,21 @@
 use super::{hour, pick, picked, stretch, wide};
 use crate::scenes::{Preview, CARD, FRAME, GROUPS, SCENES};
 use std::cell::RefCell;
-use std::mem::zeroed;
+use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
 use windows_sys::core::{w, PCWSTR};
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Dwm::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Controls::{DRAWITEMSTRUCT, ODS_FOCUS, ODS_NOFOCUSRECT};
+use windows_sys::Win32::UI::Controls::{SetScrollInfo, DRAWITEMSTRUCT, ODS_FOCUS, ODS_NOFOCUSRECT};
 use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 pub const CLASS: PCWSTR = w!("PixelValleyPicker");
+/// The part of it that has the cards, and goes up and down.
+pub const LIST: PCWSTR = w!("PixelValleyCards");
 
 // Numbers of the buttons.
 const GROUP: usize = 100;
@@ -28,6 +31,8 @@ const GAP: i32 = 22;
 const TOP: i32 = 72;
 const ACROSS: usize = 3;
 const HIGH: i32 = CARD.1 + 50;
+/// Points of cards that are seen at once: a part of the third row says that there is more.
+const SEEN: i32 = 2 * (HIGH + GAP) + 64;
 
 const fn rgb(c: u32) -> COLORREF {
     (c & 0xff) << 16 | c & 0xff00 | c >> 16
@@ -41,6 +46,7 @@ const ACCENT: COLORREF = rgb(0x4c9aff);
 
 struct Picker {
     window: HWND,
+    list: HWND,
     cards: Vec<(HWND, Preview)>,
     group: usize,
     scene: &'static str,
@@ -138,7 +144,7 @@ pub fn open() {
 }
 
 fn make() {
-    let rows = SCENES.len().div_ceil(ACROSS) as i32;
+    let seen = SEEN.min(list_height(SCENES.len()));
     // SAFETY: plain calls on this thread; texts live until they are copied.
     unsafe {
         let dpi = GetDpiForSystem();
@@ -147,7 +153,7 @@ fn make() {
         let program = GetModuleHandleW(null());
         let style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
         let width = SIDE + EDGE * 2 + CARD.0 * ACROSS as i32 + GAP * (ACROSS as i32 - 1);
-        let mut size = RECT { left: 0, top: 0, right: px(width), bottom: px(TOP + rows * HIGH + (rows - 1) * GAP + EDGE / 2) };
+        let mut size = RECT { left: 0, top: 0, right: px(width), bottom: px(TOP + seen) };
         AdjustWindowRectExForDpi(&mut size, style, 0, 0, dpi);
         let (w, h) = (size.right - size.left, size.bottom - size.top);
         let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
@@ -157,46 +163,53 @@ fn make() {
         }
         let dark = 1;
         DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, (&dark as *const i32).cast(), 4);
-        let button = |title: &str, id: usize, w: i32, h: i32| {
-            let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW as u32;
-            CreateWindowExW(0, w!("BUTTON"), wide(title).as_ptr(), style, 0, 0, px(w), px(h), window, id as HMENU, program, null())
+        let list = CreateWindowExW(
+            WS_EX_CONTROLPARENT, LIST, null(), WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_CLIPCHILDREN,
+            px(SIDE), px(TOP), px(width - SIDE), px(seen), window, null_mut(), program, null(),
+        );
+        let button = |parent: HWND, title: &str, id: usize, w: i32, h: i32| {
+            // With BS_NOTIFY it says when the keyboard comes to it.
+            let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | (BS_OWNERDRAW | BS_NOTIFY) as u32;
+            CreateWindowExW(0, w!("BUTTON"), wide(title).as_ptr(), style, 0, 0, px(w), px(h), parent, id as HMENU, program, null())
         };
         for (i, name) in GROUPS.iter().enumerate() {
-            let group = button(name, GROUP + i, SIDE - 20, 34);
+            let group = button(window, name, GROUP + i, SIDE - 20, 34);
             SetWindowPos(group, null_mut(), px(10), px(24 + i as i32 * 38), 0, 0, SWP_NOSIZE | SWP_NOZORDER);
         }
         let card = |(i, kind): (usize, &crate::scenes::Kind)| {
-            (button(&format!("{}, {}", kind.name, kind.line), SCENE + i, CARD.0, HIGH), Preview::new(kind, hour()))
+            (button(list, &format!("{}, {}", kind.name, kind.line), SCENE + i, CARD.0, HIGH), Preview::new(kind, hour()))
         };
         let cards = SCENES.iter().enumerate().map(card).collect();
         let font = |points: i32, weight: FONT_WEIGHT| {
             CreateFontW(-px(points), 0, 0, 0, weight as i32, 0, 0, 0, DEFAULT_CHARSET as u32, OUT_DEFAULT_PRECIS as u32, CLIP_DEFAULT_PRECIS as u32, CLEARTYPE_QUALITY as u32, 0, w!("Segoe UI"))
         };
         let fonts = [font(24, FW_SEMIBOLD), font(14, FW_SEMIBOLD), font(13, FW_NORMAL)];
-        PICKER.set(Some(Picker { window, cards, group: 0, scene: picked(), dpr, fonts }));
+        PICKER.set(Some(Picker { window, list, cards, group: 0, scene: picked(), dpr, fonts }));
     }
     show_group(0);
 }
 
 /// Only the scenes of one group, from the first place on.
 fn show_group(group: usize) {
-    let Some((window, cards, places)) = PICKER.with_borrow_mut(|p| {
+    let Some((window, list, cards, places)) = PICKER.with_borrow_mut(|p| {
         let p = p.as_mut()?;
         p.group = group;
         let cards: Vec<HWND> = p.cards.iter().map(|c| c.0).collect();
         let place = |n: usize| {
             let (x, y) = ((n % ACROSS) as i32, (n / ACROSS) as i32);
-            (p.px(SIDE + EDGE + x * (CARD.0 + GAP)), p.px(TOP + y * (HIGH + GAP)))
+            (p.px(EDGE + x * (CARD.0 + GAP)), p.px(y * (HIGH + GAP)))
         };
-        Some((p.window, cards, (0..SCENES.len()).map(place).collect::<Vec<_>>()))
+        Some((p.window, p.list, cards, (0..SCENES.len()).map(place).collect::<Vec<_>>()))
     }) else {
         return;
     };
+    let there = |kind: &crate::scenes::Kind| group == 0 || kind.group == GROUPS[group];
+    scroll_to(list, 0);
     let mut places = places.into_iter();
     for (card, kind) in cards.into_iter().zip(&SCENES) {
         // SAFETY: plain calls, on the thread of the windows.
         unsafe {
-            if group == 0 || kind.group == GROUPS[group] {
+            if there(kind) {
                 let (x, y) = places.next().unwrap_or_default();
                 SetWindowPos(card, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOCOPYBITS | SWP_SHOWWINDOW);
             } else {
@@ -204,8 +217,109 @@ fn show_group(group: usize) {
             }
         }
     }
+    set_range(list, SCENES.iter().filter(|kind| there(kind)).count());
     // SAFETY: plain call.
     unsafe { RedrawWindow(window, null(), null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN) };
+}
+
+/// How high the rows of so many cards are.
+const fn list_height(cards: usize) -> i32 {
+    cards.div_ceil(ACROSS) as i32 * (HIGH + GAP) - GAP / 2
+}
+
+fn dpr() -> f64 {
+    PICKER.with_borrow(|p| p.as_ref().map_or(1., |p| p.dpr))
+}
+
+fn scroll_info(list: HWND, mask: SCROLLINFO_MASK) -> SCROLLINFO {
+    // SAFETY: a plain structure with its size in it, for the system to fill.
+    unsafe {
+        let mut info: SCROLLINFO = zeroed();
+        info.cbSize = size_of::<SCROLLINFO>() as u32;
+        info.fMask = mask;
+        GetScrollInfo(list, SB_VERT, &mut info);
+        info
+    }
+}
+
+/// So much there is to scroll through; the bar goes away when there is nothing.
+fn set_range(list: HWND, cards: usize) {
+    let dpr = dpr();
+    // SAFETY: plain calls about a window of this thread.
+    unsafe {
+        let mut area: RECT = zeroed();
+        GetClientRect(list, &mut area);
+        let mut info: SCROLLINFO = zeroed();
+        info.cbSize = size_of::<SCROLLINFO>() as u32;
+        info.fMask = SIF_RANGE | SIF_PAGE;
+        info.nMax = (list_height(cards) as f64 * dpr) as i32;
+        info.nPage = area.bottom as u32;
+        SetScrollInfo(list, SB_VERT, &info, 1);
+    }
+}
+
+fn scroll_to(list: HWND, place: i32) {
+    let old = scroll_info(list, SIF_POS).nPos;
+    // SAFETY: plain calls about a window of this thread. The system keeps the place within the range.
+    unsafe {
+        let mut info: SCROLLINFO = zeroed();
+        info.cbSize = size_of::<SCROLLINFO>() as u32;
+        info.fMask = SIF_POS;
+        info.nPos = place;
+        SetScrollInfo(list, SB_VERT, &info, 1);
+        let new = scroll_info(list, SIF_POS).nPos;
+        if new != old {
+            ScrollWindowEx(list, 0, old - new, null(), null(), null_mut(), null_mut(), SW_SCROLLCHILDREN | SW_INVALIDATE | SW_ERASE);
+            UpdateWindow(list);
+        }
+    }
+}
+
+pub unsafe extern "system" fn on_list_message(list: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    let row = (40. * dpr()) as i32;
+    match message {
+        WM_VSCROLL => {
+            let info = scroll_info(list, SIF_ALL);
+            match (w & 0xffff) as i32 {
+                SB_LINEUP => scroll_to(list, info.nPos - row),
+                SB_LINEDOWN => scroll_to(list, info.nPos + row),
+                SB_PAGEUP => scroll_to(list, info.nPos - info.nPage as i32),
+                SB_PAGEDOWN => scroll_to(list, info.nPos + info.nPage as i32),
+                SB_THUMBTRACK | SB_THUMBPOSITION => scroll_to(list, info.nTrackPos),
+                _ => {}
+            }
+        }
+        WM_MOUSEWHEEL => {
+            let turned = (w >> 16) as u16 as i16 as i32;
+            scroll_to(list, scroll_info(list, SIF_POS).nPos - turned * row * 2 / 120);
+        }
+        WM_COMMAND => {
+            // The keyboard came to a card: it is to be seen, all of it. Not under a click, which would miss.
+            if (w >> 16) as u32 == BN_SETFOCUS && GetKeyState(VK_LBUTTON as i32) >= 0 {
+                let (mut card, mut area): (RECT, RECT) = (zeroed(), zeroed());
+                GetWindowRect(l as HWND, &mut card);
+                GetWindowRect(list, &mut area);
+                let place = scroll_info(list, SIF_POS).nPos;
+                if card.top < area.top {
+                    scroll_to(list, place + card.top - area.top);
+                } else if card.bottom > area.bottom {
+                    scroll_to(list, place + card.bottom - area.bottom);
+                }
+            }
+            return SendMessageW(GetParent(list), message, w, l);
+        }
+        WM_DRAWITEM => return SendMessageW(GetParent(list), message, w, l),
+        WM_ERASEBKGND => {
+            let mut area: RECT = zeroed();
+            GetClientRect(list, &mut area);
+            let brush = CreateSolidBrush(GROUND);
+            FillRect(w as HDC, &area, brush);
+            DeleteObject(brush);
+            return 1;
+        }
+        _ => return DefWindowProcW(list, message, w, l),
+    }
+    0
 }
 
 /// The next frame of every card that can be seen.
@@ -226,9 +340,13 @@ pub fn draw(calm: bool) {
                 if IsWindowVisible(button) == 0 {
                     continue;
                 }
-                p.cards[i].1.step(hour, FRAME, button == under);
                 let dc = GetDC(button);
-                p.picture(dc, i);
+                let mut seen: RECT = zeroed();
+                // Not those that are scrolled away.
+                if GetClipBox(dc, &mut seen) != NULLREGION {
+                    p.cards[i].1.step(hour, FRAME, button == under);
+                    p.picture(dc, i);
+                }
                 ReleaseDC(button, dc);
             }
         }
@@ -252,6 +370,9 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
         }),
         WM_COMMAND => {
             let id = w & 0xffff;
+            if (w >> 16) as u32 != BN_CLICKED {
+                return 0;
+            }
             if id == IDCANCEL as usize {
                 DestroyWindow(window);
             } else if let Some(kind) = id.checked_sub(SCENE).and_then(|i| SCENES.get(i)) {
@@ -260,6 +381,12 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
                 RedrawWindow(window, null(), null_mut(), RDW_INVALIDATE | RDW_ALLCHILDREN);
             } else if (GROUP..GROUP + GROUPS.len()).contains(&id) {
                 show_group(id - GROUP);
+            }
+        }
+        // The wheel turns where the keyboard is, and that can be at the side.
+        WM_MOUSEWHEEL => {
+            if let Some(list) = PICKER.with_borrow(|p| p.as_ref().map(|p| p.list)) {
+                SendMessageW(list, message, w, l);
             }
         }
         WM_ERASEBKGND => return 1,

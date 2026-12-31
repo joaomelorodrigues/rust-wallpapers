@@ -6,6 +6,8 @@ come on, the stars come out.
 - **Valley**: someone goes through their day in it.
 - **Sword Plain**: a red sword in the grass, whose lines light up at night. A fan's homage to
   Xenoblade Chronicles, drawn from scratch; not made or approved by Nintendo or Monolith Soft.
+- **Sword Grove**: an old sword in the heart of a forest, under rays of light. A fan's homage to The
+  Legend of Zelda: Breath of the Wild, drawn from scratch; not made or approved by Nintendo.
 - **Deer Lake**: a deer that grazes above a mountain lake.
 - **Dunes**: a caravan that goes over them.
 - **City**: a clock tower that tells the time, and windows that go dark as people go to bed.

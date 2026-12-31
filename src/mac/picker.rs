@@ -16,6 +16,10 @@ const GAP: f64 = 22.;
 const TOP: f64 = 72.;
 const ACROSS: usize = 3;
 const PICTURE: NSSize = NSSize { width: CARD.0 as f64, height: CARD.1 as f64 };
+/// Rows that are seen at once: a part of the third says that there is more.
+const SEEN: f64 = 2.3;
+/// Round the cards, inside what scrolls, so their frames are whole.
+const ROOM: f64 = 4.;
 /// The picture, and the two lines under it.
 const HIGH: f64 = PICTURE.height + 48.;
 
@@ -55,10 +59,17 @@ pub struct Picker {
     window: Retained<NSWindow>,
     cards: Vec<Card>,
     groups: Vec<Retained<NSButton>>,
+    /// What has the cards, and goes up and down.
+    list: Retained<Flipped>,
     lit: Retained<NSView>,
     title: Retained<NSTextField>,
     /// Still pictures are drawn once each time it opens.
     fresh: bool,
+}
+
+/// How high so many rows of cards are.
+fn list_height(rows: f64) -> f64 {
+    ROOM * 2. + rows * HIGH + (rows - 1.).max(0.) * GAP + EDGE * 0.4
 }
 
 fn sign(name: &str) -> Option<Retained<NSImage>> {
@@ -77,7 +88,7 @@ impl Picker {
     pub fn new(app: &App, mtm: MainThreadMarker) -> Self {
         let rows = SCENES.len().div_ceil(ACROSS) as f64;
         let width = SIDE + EDGE * 2. + PICTURE.width * ACROSS as f64 + GAP * (ACROSS - 1) as f64;
-        let height = TOP + rows * HIGH + (rows - 1.) * GAP + EDGE * 0.6;
+        let height = TOP + list_height(rows.min(SEEN));
         let style = NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::FullSizeContentView;
         // SAFETY: made on the main thread, and not released by closing: `Picker` holds it.
         let window = unsafe {
@@ -124,6 +135,13 @@ impl Picker {
         let title = label(GROUPS[0], &bold, &NSColor::labelColor(), rect(SIDE + EDGE - 2., 26., 400., 30.), mtm);
         root.addSubview(&title);
 
+        let list = flipped(rect(0., 0., width - SIDE, list_height(rows)), mtm);
+        let scroll = NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(SIDE, TOP - ROOM, width - SIDE, height - TOP + ROOM));
+        scroll.setHasVerticalScroller(true);
+        scroll.setDrawsBackground(false);
+        scroll.setDocumentView(Some(&list));
+        root.addSubview(&scroll);
+
         let cards = SCENES.iter().enumerate().map(|(i, kind)| {
             let view = flipped(rect(0., 0., PICTURE.width, HIGH), mtm);
             let picture = NSView::initWithFrame(NSView::alloc(mtm), rect(0., 0., PICTURE.width, PICTURE.height));
@@ -151,11 +169,11 @@ impl Picker {
             for part in [&*picture, &name, &line, &tick, &button] as [&NSView; 5] {
                 view.addSubview(part);
             }
-            root.addSubview(&view);
+            list.addSubview(&view);
             Card { view, picture, tick, button, plate, preview }
         });
         let cards = cards.collect();
-        let mut picker = Picker { window, cards, groups, lit, title, fresh: true };
+        let mut picker = Picker { window, cards, groups, list, lit, title, fresh: true };
         picker.show_group(0);
         picker
     }
@@ -181,10 +199,12 @@ impl Picker {
             card.view.setHidden(!there);
             if there {
                 let (x, y) = ((place % ACROSS) as f64, (place / ACROSS) as f64);
-                card.view.setFrameOrigin(NSPoint::new(SIDE + EDGE + x * (PICTURE.width + GAP), TOP + y * (HIGH + GAP)));
+                card.view.setFrameOrigin(NSPoint::new(EDGE + x * (PICTURE.width + GAP), ROOM + y * (HIGH + GAP)));
                 place += 1;
             }
         }
+        self.list.setFrameSize(NSSize::new(self.list.frame().size.width, list_height(place.div_ceil(ACROSS) as f64)));
+        self.list.scrollPoint(NSPoint::new(0., 0.));
     }
 
     /// Shows which scene is on the desktop.
@@ -211,9 +231,9 @@ impl Picker {
         }
         self.fresh = false;
         let pointer = self.window.mouseLocationOutsideOfEventStream();
-        for card in self.cards.iter_mut().filter(|card| !card.view.isHidden()) {
+        for card in self.cards.iter_mut().filter(|card| !NSIsEmptyRect(card.view.visibleRect())) {
             let at = card.view.convertPoint_fromView(pointer, None);
-            let pointed = !calm && NSPointInRect(at, card.view.bounds());
+            let pointed = !calm && NSPointInRect(at, card.view.visibleRect());
             card.preview.step(hour, if calm { 0. } else { FRAME }, pointed);
             card.plate.show(card.preview.scene.canvas());
         }
