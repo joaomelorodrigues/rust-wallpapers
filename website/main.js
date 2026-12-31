@@ -16,9 +16,10 @@ const day = $("#day");
 day.addEventListener("input", () => {
   hour = Number(day.value);
   const time = `${Math.floor(hour) % 24}:${String((hour % 1) * 60).padStart(2, "0")}`;
-  $("#hour").textContent = time;
+  $("#hour").textContent = $("#phone-hour").textContent = time;
   day.setAttribute("aria-valuetext", time);
   views.sky?.redraw();
+  views.phone?.redraw();
 });
 // The rest get there by themselves, except where things stand still.
 day.addEventListener("change", () => Object.values(views).forEach((view) => view.redraw()));
@@ -95,16 +96,19 @@ function fade(canvas) {
   last.animate({ opacity: [1, 0] }, { duration: 500, easing: "steps(6)" }).finished.then(() => last.remove());
 }
 
-/** Puts a scene behind the top of the page. */
+/** Puts a scene behind the top of the page, and on its phone. */
 function choose(id) {
   if (id === chosen) return;
   chosen = id;
   const { name } = SCENES.find((scene) => scene.id === id);
   for (const card of cards.children) card.setAttribute("aria-pressed", card.dataset.id === id);
   $("#sky").setAttribute("aria-label", `${name}, live`);
-  if (!views.sky) return;
-  fade($("#sky"));
-  views.sky.set(id);
+  $("#phone").setAttribute("aria-label", `${name} on an Android phone, live`);
+  for (const canvas of ["sky", "phone"]) {
+    if (!views[canvas]) continue;
+    fade($(`#${canvas}`));
+    views[canvas].set(id);
+  }
 }
 
 // The scenes out of games.
@@ -128,6 +132,7 @@ function whole(width, height) {
 function start() {
   const put = (canvas, id, options) => (views[canvas] = show(document.getElementById(canvas), id, { hour: hours[canvas] ?? (() => hour), ...options }));
   put("sky", chosen, { pixel: whole });
+  put("phone", chosen, { pixel: 1 });
   for (const { id } of SCENES) put(`card-${id}`, id, { pixel: 1 });
   lay(isOpen());
   for (const id of ["grove", "plain"]) put(`game-${id}`, id, { pixel: 2 });

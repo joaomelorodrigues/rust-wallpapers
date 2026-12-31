@@ -170,6 +170,17 @@ h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: 1.04; }
 .cards [aria-pressed=true] .picture { box-shadow: 0 0 0 2px var(--window), 0 0 0 5px #fff; }
 .cards [aria-pressed=true] .glyph { opacity: 1; scale: 1; }
 
+/* An Android phone, before the corner of the window that has no card. */
+.side { position: relative; }
+.phone { position: absolute; top: calc(100% - 170px); right: -12px; overflow: hidden; width: 170px; height: 366px; border: 6px solid #0b0d14; border-radius: 28px; background: linear-gradient(#17463f, #3f8a70 60%, #1f4a26); box-shadow: 0 0 0 1px rgb(255 255 255 / .28), 0 30px 60px -16px rgb(0 0 0 / .7); }
+.phone canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.phone b { position: absolute; top: 5px; left: 14px; font-size: 11px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgb(8 12 30 / .7); }
+/* Its camera, the apps at the foot of its screen, and the bar under them. */
+.phone::after { content: ""; position: absolute; top: 8px; left: 50%; width: 9px; height: 9px; border-radius: 50%; background: #0b0d14; translate: -50%; }
+.phone i { position: absolute; inset: auto 12px 18px; height: 26px; background: radial-gradient(circle, rgb(255 255 255 / .85) 10.5px, transparent 11.2px) 0 0 / 25% 100%; }
+.phone i::after { content: ""; position: absolute; left: 50%; bottom: -12px; width: 54px; height: 3px; border-radius: 2px; background: #fff; translate: -50%; }
+.picker .hour { padding-right: 180px; }
+
 /* The scenes out of games. */
 
 .games { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 48px; }
@@ -255,7 +266,11 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; 
   .faq { padding-top: 36px; }
   .faq h1 { margin-bottom: 52px; }
   .column { margin-top: 88px; }
-  .hero { gap: 28px; padding: 96px 16px 210px; }
+  .hero { gap: 28px; padding: 96px 16px 290px; }
+  .phone { top: calc(100% - 24px); right: 8px; width: 128px; height: 276px; border-width: 5px; border-radius: 22px; }
+  .phone i { inset-inline: 6px; }
+  .picker .hour { padding-right: 18px; }
+  #toggle { margin-left: 0; }
   h1 { font-size: clamp(38px, 11.6vw, 48px); }
   .say p, .lead, .faq p { font-size: 18px; }
   .buttons { gap: 10px; margin-top: 24px; }
@@ -279,7 +294,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; 
 
 /* Without scripts, what only works with them is not there. */
 @media (scripting: none) {
-  .picker, .hour, #toggle, .games .button { display: none; }
+  .picker, .hour, #toggle, .phone, .games .button { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

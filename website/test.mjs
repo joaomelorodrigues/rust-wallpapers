@@ -11,7 +11,7 @@ const frame = (scene, [w, h], hour, dt) => {
   const at = tick(scene, hour, dt);
   return new Uint32Array(memory.buffer, at, w * h);
 };
-const SIZES = [[494, 320], [256, 160], [200, 400]];
+const SIZES = [[494, 320], [256, 160], [200, 400], [158, 354], [118, 266]];
 
 KINDS.forEach((id, kind) => {
   for (const size of SIZES) {
