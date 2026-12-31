@@ -1,8 +1,11 @@
 //! The scenes there are, and how a screen gets one.
 
 use crate::art::{Scene, LOWEST};
+use crate::bonfire::Bonfire;
+use crate::church::Church;
 use crate::city::City;
 use crate::dunes::Dunes;
+use crate::frost::Frost;
 use crate::grove::Grove;
 use crate::hill::Hill;
 use crate::lake::Lake;
@@ -22,20 +25,67 @@ pub struct Kind {
     /// One of `GROUPS`.
     pub group: &'static str,
     pub line: &'static str,
+    /// What else it is looked for by, such as the game it comes from.
+    words: &'static str,
     make: fn(i32, i32) -> Box<dyn Scene>,
+}
+
+impl Kind {
+    /// Whether the picker has it: all of a group, or, once there is a text to look for, what that finds in any group.
+    pub fn is_in(&self, group: usize, text: &str) -> bool {
+        if text.trim().is_empty() {
+            return group == 0 || self.group == GROUPS[group];
+        }
+        // Every word of the text begins one of the scene's.
+        let own = [self.name, self.group, self.line, self.words].join(" ").to_lowercase();
+        text.to_lowercase().split_whitespace().all(|part| own.split(' ').any(|word| word.starts_with(part)))
+    }
 }
 
 /// The groups of the picker, in its order; the first has every scene.
 pub const GROUPS: [&str; 5] = ["All", "Cities", "Games", "Landscapes", "Slow Life"];
 
-pub const SCENES: [Kind; 7] = [
-    Kind { id: "valley", name: "Valley", group: "Slow Life", line: "Someone's whole day by a lake", make: |w, h| Box::new(Valley::new(w, h)) },
-    Kind { id: "plain", name: "Monado Plain", group: "Games", line: "A red sword in the wind", make: |w, h| Box::new(Plain::new(w, h)) },
-    Kind { id: "grove", name: "Master Sword Pedestal", group: "Games", line: "An old sword in a ray of light", make: |w, h| Box::new(Grove::new(w, h)) },
-    Kind { id: "lake", name: "Deer Lake", group: "Landscapes", line: "A deer above the water", make: |w, h| Box::new(Lake::new(w, h)) },
-    Kind { id: "dunes", name: "Dunes", group: "Landscapes", line: "A caravan on the sand", make: |w, h| Box::new(Dunes::new(w, h)) },
-    Kind { id: "city", name: "City", group: "Cities", line: "The clock tells the time", make: |w, h| Box::new(City::new(w, h)) },
-    Kind { id: "hill", name: "Wolf Hill", group: "Landscapes", line: "A wolf under a big moon", make: |w, h| Box::new(Hill::new(w, h)) },
+pub const SCENES: [Kind; 10] = [
+    Kind {
+        id: "valley", name: "Valley", group: "Slow Life", line: "Someone's whole day by a lake",
+        words: "house camp fire walk", make: |w, h| Box::new(Valley::new(w, h)),
+    },
+    Kind {
+        id: "plain", name: "Monado Plain", group: "Games", line: "A red sword in the wind",
+        words: "xenoblade chronicles shulk gaur nintendo", make: |w, h| Box::new(Plain::new(w, h)),
+    },
+    Kind {
+        id: "grove", name: "Master Sword Pedestal", group: "Games", line: "An old sword in a ray of light",
+        words: "the legend of zelda botw breath of the wild link korok forest nintendo", make: |w, h| Box::new(Grove::new(w, h)),
+    },
+    Kind {
+        id: "church", name: "Buster Sword Church", group: "Games", line: "A great blade among the lilies",
+        words: "final fantasy vii 7 ff7 ffvii cloud aerith flowers square enix", make: |w, h| Box::new(Church::new(w, h)),
+    },
+    Kind {
+        id: "bonfire", name: "Coiled Sword Bonfire", group: "Games", line: "A twisted sword in the ash",
+        words: "dark souls iii 3 ds3 fire eclipse fromsoftware", make: |w, h| Box::new(Bonfire::new(w, h)),
+    },
+    Kind {
+        id: "frost", name: "Frostmourne", group: "Games", line: "A cursed sword in the ice",
+        words: "warcraft wow world of arthas lich king sword snow aurora blizzard", make: |w, h| Box::new(Frost::new(w, h)),
+    },
+    Kind {
+        id: "lake", name: "Deer Lake", group: "Landscapes", line: "A deer above the water",
+        words: "mountains forest animal", make: |w, h| Box::new(Lake::new(w, h)),
+    },
+    Kind {
+        id: "dunes", name: "Dunes", group: "Landscapes", line: "A caravan on the sand",
+        words: "desert camels", make: |w, h| Box::new(Dunes::new(w, h)),
+    },
+    Kind {
+        id: "city", name: "City", group: "Cities", line: "The clock tells the time",
+        words: "town tower cars night lights", make: |w, h| Box::new(City::new(w, h)),
+    },
+    Kind {
+        id: "hill", name: "Wolf Hill", group: "Landscapes", line: "A wolf under a big moon",
+        words: "howl animal", make: |w, h| Box::new(Hill::new(w, h)),
+    },
 ];
 
 /// A scene for a screen of `width` by `height` points, and how many points each of its pixels takes.
@@ -151,6 +201,24 @@ mod tests {
             assert!(GROUPS[1..].contains(&kind.group), "{}", kind.id);
         }
         assert!(GROUPS[1..].iter().all(|group| SCENES.iter().any(|kind| kind.group == *group)));
+    }
+
+    #[test]
+    fn a_text_finds_scenes_by_name_game_and_group() {
+        let found = |text| SCENES.iter().filter(|kind| kind.is_in(3, text)).map(|kind| kind.id).collect::<Vec<_>>();
+        assert_eq!(found("zelda"), ["grove"]);
+        assert_eq!(found("The Legend of Zelda"), ["grove"]);
+        assert_eq!(found("Final Fantasy VII"), ["church"]);
+        assert_eq!(found("ff7"), ["church"]);
+        assert_eq!(found(" DARK  souls "), ["bonfire"]);
+        assert_eq!(found("warcraft"), ["frost"]);
+        assert_eq!(found("xeno"), ["plain"]);
+        assert_eq!(found("sword"), ["plain", "grove", "church", "bonfire", "frost"]);
+        assert_eq!(found("games"), found("sword"));
+        assert_eq!(found("wolf"), ["hill"]);
+        assert!(found("zelda wolf").is_empty());
+        // Nothing to look for: the group.
+        assert_eq!(found("  "), ["lake", "dunes", "hill"]);
     }
 
     #[test]

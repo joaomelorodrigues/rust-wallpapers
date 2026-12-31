@@ -14,6 +14,8 @@ const SIDE: f64 = 190.;
 const EDGE: f64 = 28.;
 const GAP: f64 = 22.;
 const TOP: f64 = 72.;
+/// Where the groups begin, under the search.
+const FIRST: f64 = 88.;
 const ACROSS: usize = 3;
 const PICTURE: NSSize = NSSize { width: CARD.0 as f64, height: CARD.1 as f64 };
 /// Rows that are seen at once: a part of the third says that there is more.
@@ -59,6 +61,7 @@ pub struct Picker {
     window: Retained<NSWindow>,
     cards: Vec<Card>,
     groups: Vec<Retained<NSButton>>,
+    search: Retained<NSSearchField>,
     /// What has the cards, and goes up and down.
     list: Retained<Flipped>,
     lit: Retained<NSView>,
@@ -117,8 +120,18 @@ impl Picker {
         lit.setWantsLayer(true);
         root.addSubview(&lit);
 
+        let search = NSSearchField::initWithFrame(NSSearchField::alloc(mtm), rect(10., 44., SIDE - 20., 30.));
+        search.setPlaceholderString(Some(ns_string!("Search")));
+        search.setSendsSearchStringImmediately(true);
+        // SAFETY: `search:` is a method of the app, which lives as long as the program.
+        unsafe {
+            search.setTarget(Some(app));
+            search.setAction(Some(sel!(search:)));
+        }
+        root.addSubview(&search);
+
         let groups = GROUPS.iter().enumerate().map(|(i, name)| {
-            let y = 56. + i as f64 * 36.;
+            let y = FIRST + i as f64 * 36.;
             // As with the cards: a sign and a name, and one button over both.
             let picture = NSImageView::initWithFrame(NSImageView::alloc(mtm), rect(20., y + 5., 24., 22.));
             picture.setImage(sign(SIGNS[i]).as_deref());
@@ -189,12 +202,15 @@ impl Picker {
             Card { view, picture, tick, button, plate, preview }
         });
         let cards = cards.collect();
-        let mut picker = Picker { window, cards, groups, list, lit, title, hour: 0., slider, time, fresh: true };
+        let mut picker = Picker { window, cards, groups, search, list, lit, title, hour: 0., slider, time, fresh: true };
         picker.show_group(0);
         picker
     }
 
     pub fn open(&mut self, scene: &str, hour: f64) {
+        if !self.search.stringValue().is_empty() {
+            self.show_group(0);
+        }
         self.slider.setDoubleValue(hour);
         self.show_hour(hour);
         self.mark(scene);
@@ -211,17 +227,31 @@ impl Picker {
         self.slider.setAccessibilityValueDescription(Some(&time));
     }
 
-    /// Only the scenes of one group, from the first place on.
+    /// Only the scenes of one group.
     pub fn show_group(&mut self, group: usize) {
+        self.search.setStringValue(ns_string!(""));
+        self.show(group, "");
+    }
+
+    /// Only the scenes that a text finds, whatever their group.
+    pub fn find(&mut self, text: &str) {
+        self.show(0, text);
+    }
+
+    pub fn go_to_search(&self) {
+        self.window.makeFirstResponder(Some(&self.search));
+    }
+
+    /// The scenes that are looked for, from the first place on.
+    fn show(&mut self, group: usize, text: &str) {
         self.fresh = true;
-        self.title.setStringValue(&NSString::from_str(GROUPS[group]));
         for (i, button) in self.groups.iter().enumerate() {
             button.setAccessibilitySelected(i == group);
         }
-        self.lit.setFrameOrigin(NSPoint::new(10., 56. + group as f64 * 36.));
+        self.lit.setFrameOrigin(NSPoint::new(10., FIRST + group as f64 * 36.));
         let mut place = 0;
         for (card, kind) in self.cards.iter().zip(&SCENES) {
-            let there = group == 0 || kind.group == GROUPS[group];
+            let there = kind.is_in(group, text);
             card.view.setHidden(!there);
             if there {
                 let (x, y) = ((place % ACROSS) as f64, (place / ACROSS) as f64);
@@ -229,6 +259,7 @@ impl Picker {
                 place += 1;
             }
         }
+        self.title.setStringValue(&NSString::from_str(if place == 0 { "No scene found" } else { GROUPS[group] }));
         self.list.setFrameSize(NSSize::new(self.list.frame().size.width, list_height(place.div_ceil(ACROSS) as f64)));
         self.list.scrollPoint(NSPoint::new(0., 0.));
     }

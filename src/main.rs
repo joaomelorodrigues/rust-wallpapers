@@ -1,8 +1,11 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod art;
+mod bonfire;
+mod church;
 mod city;
 mod dunes;
+mod frost;
 mod grove;
 mod hill;
 mod lake;

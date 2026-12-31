@@ -15,6 +15,7 @@ public static class Win {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr w, Each e, IntPtr l);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] public static extern IntPtr SendText(IntPtr w, uint m, IntPtr a, string b);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
   [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr w);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
@@ -91,6 +92,16 @@ if ($slider -eq [IntPtr]::Zero) { throw 'no slider for the hour' }
 Start-Sleep 1
 if ([Win]::SendMessage($slider, 0x400, [IntPtr]::Zero, [IntPtr]::Zero) -ne [IntPtr]::Zero) { throw 'the slider does not move' }
 Picture 'midnight' | Out-Null
+$search = [Win]::Child($picker, 'Edit', '')
+if ($search -eq [IntPtr]::Zero) { throw 'no field to search in' }
+[Win]::SendText($search, 0xC, [IntPtr]::Zero, 'legend of zelda') | Out-Null
+Start-Sleep 1
+Picture 'search' | Out-Null
+if (-not [Win]::IsWindowVisible([Win]::Child($picker, 'Button', 'Master Sword'))) { throw 'the search does not find a game' }
+if ([Win]::IsWindowVisible([Win]::Child($picker, 'Button', 'Dunes'))) { throw 'the search shows what it did not find' }
+[Win]::SendText($search, 0xC, [IntPtr]::Zero, 'nothing like it') | Out-Null
+Start-Sleep 1
+Picture 'search-nothing' | Out-Null
 $group = [Win]::Child($picker, 'Button', 'Landscapes')
 [Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 1

@@ -13,7 +13,7 @@ use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 pub const CLASS: PCWSTR = w!("RustWallpapersPicker");
@@ -24,6 +24,7 @@ pub const LIST: PCWSTR = w!("RustWallpapersCards");
 const GROUP: usize = 100;
 const SCENE: usize = 200;
 const HOUR: usize = 300;
+const SEARCH: usize = 301;
 /// Steps of the slider to an hour.
 const STEPS: f64 = 4.;
 /// Not in windows-sys.
@@ -34,6 +35,9 @@ const SIDE: i32 = 180;
 const EDGE: i32 = 28;
 const GAP: i32 = 22;
 const TOP: i32 = 72;
+/// Where the groups begin, under the search, and the place of that.
+const FIRST: i32 = 66;
+const FIELD: RECT = RECT { left: 10, top: 20, right: SIDE - 10, bottom: 52 };
 const ACROSS: usize = 3;
 const HIGH: i32 = CARD.1 + 50;
 /// Points of cards that are seen at once: a part of the third row says that there is more.
@@ -54,6 +58,9 @@ struct Picker {
     list: HWND,
     cards: Vec<(HWND, Preview)>,
     group: usize,
+    search: HWND,
+    /// Nothing was found.
+    none: bool,
     scene: &'static str,
     /// The hour on the cards, for whoever wants to see a scene at another: now, each time it opens.
     hour: f64,
@@ -183,6 +190,9 @@ pub fn open() {
         // SAFETY: plain calls, on the thread of the window.
         unsafe {
             show_hour(hour());
+            if !text().is_empty() {
+                show_group(0);
+            }
             if let Some((slider, hour)) = PICKER.with_borrow(|p| p.as_ref().map(|p| (p.slider, p.hour))) {
                 SendMessageW(slider, TBM_SETPOS, 1, (hour * STEPS) as LPARAM);
             }
@@ -234,9 +244,14 @@ fn make() {
             let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | (BS_OWNERDRAW | BS_NOTIFY) as u32;
             CreateWindowExW(0, w!("BUTTON"), wide(title).as_ptr(), style, 0, 0, px(w), px(h), parent, id as HMENU, program, null())
         };
+        // First, so the keyboard comes to it first. Its ground is drawn by the window.
+        let search = CreateWindowExW(
+            0, WC_EDITW, null(), WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32,
+            px(FIELD.left + 10), px(FIELD.top + 7), px(FIELD.right - FIELD.left - 20), px(18), window, SEARCH as HMENU, program, null(),
+        );
         for (i, name) in GROUPS.iter().enumerate() {
             let group = button(window, name, GROUP + i, SIDE - 20, 34);
-            SetWindowPos(group, null_mut(), px(10), px(24 + i as i32 * 38), 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+            SetWindowPos(group, null_mut(), px(10), px(FIRST + i as i32 * 38), 0, 0, SWP_NOSIZE | SWP_NOZORDER);
         }
         // The kind of the system, for the keyboard and Narrator; `slide` draws it.
         let kinds = INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_BAR_CLASSES };
@@ -255,32 +270,52 @@ fn make() {
             CreateFontW(-px(points), 0, 0, 0, weight as i32, 0, 0, 0, DEFAULT_CHARSET as u32, OUT_DEFAULT_PRECIS as u32, CLIP_DEFAULT_PRECIS as u32, CLEARTYPE_QUALITY as u32, 0, w!("Segoe UI"))
         };
         let fonts = [font(24, FW_SEMIBOLD), font(14, FW_SEMIBOLD), font(13, FW_NORMAL)];
-        PICKER.set(Some(Picker { window, list, cards, group: 0, scene: picked(), hour: hour(), slider, fresh: true, dpr, fonts }));
+        SendMessageW(search, WM_SETFONT, fonts[2] as WPARAM, 0);
+        SendMessageW(search, EM_SETCUEBANNER, 1, w!("Search") as LPARAM);
+        PICKER.set(Some(Picker { window, list, cards, group: 0, search, none: false, scene: picked(), hour: hour(), slider, fresh: true, dpr, fonts }));
     }
     show_group(0);
 }
 
-/// Only the scenes of one group, from the first place on.
+/// Only the scenes of one group.
 fn show_group(group: usize) {
+    if let Some(search) = PICKER.with_borrow(|p| p.as_ref().map(|p| p.search)) {
+        // SAFETY: plain call. It answers with EN_CHANGE, and that shows all of them for a moment.
+        unsafe { SetWindowTextW(search, w!("")) };
+    }
+    show(group, "");
+}
+
+/// What there is to look for.
+fn text() -> String {
+    let Some(search) = PICKER.with_borrow(|p| p.as_ref().map(|p| p.search)) else { return String::new() };
+    let mut text = [0; 100];
+    // SAFETY: no more is written than there is room for.
+    let long = unsafe { GetWindowTextW(search, text.as_mut_ptr(), text.len() as i32) };
+    String::from_utf16_lossy(&text[..long.max(0) as usize])
+}
+
+/// The scenes that are looked for, from the first place on.
+fn show(group: usize, text: &str) {
+    let count = SCENES.iter().filter(|kind| kind.is_in(group, text)).count();
     let Some((window, list, cards, places)) = PICKER.with_borrow_mut(|p| {
         let p = p.as_mut()?;
-        (p.group, p.fresh) = (group, true);
+        (p.group, p.none, p.fresh) = (group, count == 0, true);
         let cards: Vec<HWND> = p.cards.iter().map(|c| c.0).collect();
         let place = |n: usize| {
             let (x, y) = ((n % ACROSS) as i32, (n / ACROSS) as i32);
             (p.px(EDGE + x * (CARD.0 + GAP)), p.px(y * (HIGH + GAP)))
         };
-        Some((p.window, p.list, cards, (0..SCENES.len()).map(place).collect::<Vec<_>>()))
+        Some((p.window, p.list, cards, (0..count).map(place).collect::<Vec<_>>()))
     }) else {
         return;
     };
-    let there = |kind: &crate::scenes::Kind| group == 0 || kind.group == GROUPS[group];
     scroll_to(list, 0);
     let mut places = places.into_iter();
     for (card, kind) in cards.into_iter().zip(&SCENES) {
         // SAFETY: plain calls, on the thread of the windows.
         unsafe {
-            if there(kind) {
+            if kind.is_in(group, text) {
                 let (x, y) = places.next().unwrap_or_default();
                 SetWindowPos(card, null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOCOPYBITS | SWP_SHOWWINDOW);
             } else {
@@ -288,7 +323,7 @@ fn show_group(group: usize) {
             }
         }
     }
-    set_range(list, SCENES.iter().filter(|kind| there(kind)).count());
+    set_range(list, count);
     // SAFETY: plain call.
     unsafe { RedrawWindow(window, null(), null_mut(), RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN) };
 }
@@ -428,9 +463,20 @@ pub fn draw(calm: bool) {
     });
 }
 
-/// Tab, the arrows, Enter and Escape, when they are for this window.
+/// Tab, the arrows, Enter and Escape, when they are for this window, and Ctrl+F.
 pub fn is_for_keys(message: &MSG) -> bool {
     let window = PICKER.with_borrow(|p| p.as_ref().map(|p| p.window));
+    let search = PICKER.with_borrow(|p| p.as_ref().map(|p| p.search));
+    if let (Some(window), Some(search)) = (window, search) {
+        // SAFETY: plain calls about windows of this thread.
+        unsafe {
+            let here = message.hwnd == window || IsChild(window, message.hwnd) != 0;
+            if here && message.message == WM_KEYDOWN && message.wParam == b'F' as usize && GetKeyState(VK_CONTROL as i32) < 0 {
+                SetFocus(search);
+                return true;
+            }
+        }
+    }
     // SAFETY: a message that was just taken, and a window of this thread.
     window.is_some_and(|window| unsafe { IsDialogMessageW(window, message) } != 0)
 }
@@ -445,11 +491,19 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
         }),
         WM_COMMAND => {
             let id = w & 0xffff;
+            if id == SEARCH && (w >> 16) as u32 == EN_CHANGE {
+                show(0, &text());
+            }
             if (w >> 16) as u32 != BN_CLICKED {
                 return 0;
             }
             if id == IDCANCEL as usize {
-                DestroyWindow(window);
+                // Escape first takes back what was looked for.
+                if text().is_empty() {
+                    DestroyWindow(window);
+                } else {
+                    show_group(0);
+                }
             } else if let Some(kind) = id.checked_sub(SCENE).and_then(|i| SCENES.get(i)) {
                 PICKER.with_borrow_mut(|p| p.iter_mut().for_each(|p| p.scene = kind.id));
                 pick(kind.id);
@@ -465,6 +519,12 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
             if from.idFrom == HOUR && from.code == NM_CUSTOMDRAW {
                 return PICKER.with_borrow(|p| p.as_ref().map_or(CDRF_DODEFAULT, |p| p.slide(&*(l as *const NMCUSTOMDRAW)))) as LRESULT;
             }
+        }
+        WM_CTLCOLOREDIT => {
+            SetTextColor(w as HDC, TEXT);
+            SetBkColor(w as HDC, LIT);
+            SetDCBrushColor(w as HDC, LIT);
+            return GetStockObject(DC_BRUSH) as LRESULT;
         }
         // What is behind the slider.
         WM_CTLCOLORSTATIC => {
@@ -490,7 +550,13 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
                     FillRect(dc, &RECT { left, ..area }, brush);
                     DeleteObject(brush);
                 }
-                p.text(dc, GROUPS[p.group], 0, TEXT, SIDE + EDGE - 1, 22);
+                let (brush, pen) = (CreateSolidBrush(LIT), GetStockObject(NULL_PEN));
+                let old = (SelectObject(dc, brush), SelectObject(dc, pen));
+                RoundRect(dc, p.px(FIELD.left), p.px(FIELD.top), p.px(FIELD.right) + 1, p.px(FIELD.bottom) + 1, p.px(10), p.px(10));
+                SelectObject(dc, old.0);
+                SelectObject(dc, old.1);
+                DeleteObject(brush);
+                p.text(dc, if p.none { "No scene found" } else { GROUPS[p.group] }, 0, TEXT, SIDE + EDGE - 1, 22);
                 let (mut place, time) = (p.time(), wide(&clock(p.hour)));
                 let old = SelectObject(dc, p.fonts[2]);
                 SetTextColor(dc, QUIET);

@@ -10,6 +10,13 @@ come out.
 - **Master Sword Pedestal**: the Master Sword in its forest, with Koroks, fairies and Silent
   Princesses, and a Blupee at night. A fan's homage to The Legend of Zelda: Breath of the Wild, drawn
   from scratch; not made or approved by Nintendo.
+- **Buster Sword Church**: the Buster Sword among the lilies of a ruined church. A fan's homage to
+  Final Fantasy VII, drawn from scratch; not made or approved by Square Enix.
+- **Coiled Sword Bonfire**: the sword of a bonfire on a plain of ash, under a sun that goes dark. A
+  fan's homage to Dark Souls III, drawn from scratch; not made or approved by FromSoftware or Bandai
+  Namco.
+- **Frostmourne**: the cursed sword in its ice, whose runes light up under the northern lights. A
+  fan's homage to Warcraft, drawn from scratch; not made or approved by Blizzard Entertainment.
 - **Deer Lake**: a deer that grazes above a mountain lake.
 - **Dunes**: a caravan that goes over them.
 - **City**: a clock tower that tells the time, and windows that go dark as people go to bed.
@@ -21,7 +28,8 @@ It uses no network, and stops while windows cover it. It runs on macOS 13 or lat
 
 The icon in the menu bar, or by the clock on Windows, opens the window to choose a scene in. Its
 menu also pauses it, starts it at login, or quits. Under the pointer, a card goes through its day.
-The slider puts all the cards at any hour, and leaves the desktop on yours.
+The slider puts all the cards at any hour, and leaves the desktop on yours. The search finds a scene
+by its name, its group or the game it comes from.
 
 ## Build
 

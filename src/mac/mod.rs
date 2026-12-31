@@ -63,6 +63,18 @@ define_class!(
                 picker.show_group(button.tag() as usize);
             }
         }
+        #[unsafe(method(search:))]
+        fn search(&self, field: &NSSearchField) {
+            if let Some(picker) = self.ivars().picker.borrow_mut().as_mut() {
+                picker.find(&field.stringValue().to_string());
+            }
+        }
+        #[unsafe(method(find:))]
+        fn find(&self, _: &AnyObject) {
+            if let Some(picker) = self.ivars().picker.borrow().as_ref() {
+                picker.go_to_search();
+            }
+        }
         #[unsafe(method(hour:))]
         fn hour(&self, slider: &NSSlider) {
             if let Some(picker) = self.ivars().picker.borrow_mut().as_mut() {
@@ -288,11 +300,15 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
     item
 }
 
-/// A menu that is never seen, for the keys that close the picker and quit.
-fn shortcuts(mtm: MainThreadMarker) -> Retained<NSMenu> {
+/// A menu that is never seen, for the keys that work in the picker, and quit.
+fn shortcuts(app: &App, mtm: MainThreadMarker) -> Retained<NSMenu> {
     let (bar, menu, item) = (NSMenu::new(mtm), NSMenu::new(mtm), NSMenuItem::new(mtm));
-    // SAFETY: both are methods of whoever gets the key: the window, and NSApplication.
+    // SAFETY: all are methods of whoever gets the key: the text, the window, and NSApplication; `find:` of the app.
     unsafe {
+        menu.addItemWithTitle_action_keyEquivalent(ns_string!("Find"), Some(sel!(find:)), ns_string!("f")).setTarget(Some(app));
+        for (title, action, key) in [("Cut", sel!(cut:), "x"), ("Copy", sel!(copy:), "c"), ("Paste", sel!(paste:), "v"), ("Select All", sel!(selectAll:), "a")] {
+            menu.addItemWithTitle_action_keyEquivalent(&NSString::from_str(title), Some(action), &NSString::from_str(key));
+        }
         menu.addItemWithTitle_action_keyEquivalent(ns_string!("Close"), Some(sel!(performClose:)), ns_string!("w"));
         menu.addItemWithTitle_action_keyEquivalent(ns_string!("Quit Rust Wallpapers"), Some(sel!(terminate:)), ns_string!("q"));
     }
@@ -320,7 +336,7 @@ pub fn run() {
     // SAFETY: a constant of the system. The common modes go on while a menu is open.
     unsafe { NSRunLoop::mainRunLoop().addTimer_forMode(&timer, NSRunLoopCommonModes) };
     ns_app.setDelegate(Some(ProtocolObject::from_ref(&*app)));
-    ns_app.setMainMenu(Some(&shortcuts(mtm)));
+    ns_app.setMainMenu(Some(&shortcuts(&app, mtm)));
     app.ivars().tray.replace(Some(tray(&app, mtm)));
     app.cover();
     // The first time, there is a scene to choose.
