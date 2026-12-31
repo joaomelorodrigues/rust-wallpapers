@@ -5,9 +5,11 @@ use std::fs;
 use std::path::Path;
 
 const STARTER: &str = include_str!("starter.rs");
-/// Names that a file of Rust cannot have, or that would hide something.
+/// Names that a file cannot have, in Rust or, the last two lines, on Windows.
 const TAKEN: &str = "as async await box break const continue core crate do dyn else enum extern false final fn for gen if impl in let loop macro \
-    match mod move mut override priv pub ref return self static std struct super test trait true try type typeof unsafe unsized use virtual where while yield";
+    match mod move mut override priv pub ref return self static std struct super test trait true try type typeof unsafe unsized use virtual where while yield \
+    con prn aux nul com1 com2 com3 com4 com5 com6 com7 com8 com9 \
+    lpt1 lpt2 lpt3 lpt4 lpt5 lpt6 lpt7 lpt8 lpt9";
 
 fn main() {
     let name = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
@@ -41,7 +43,8 @@ fn make(root: &Path, name: &str) -> Result<String, String> {
     let used = [read("src/art.rs")?, read("src/stage.rs")?, STARTER.to_string()].concat();
     let hides = used.split(|c: char| !c.is_alphanumeric()).any(|word| word == kind);
     let file = format!("src/{id}.rs");
-    if hides || TAKEN.split_whitespace().any(|word| word == id) || root.join(&file).exists() || root.join("src").join(&id).exists() {
+    let there = scenes.to_lowercase().contains(&format!("name: \"{}\"", name.to_lowercase()));
+    if hides || there || TAKEN.split_whitespace().any(|word| word == id) || root.join(&file).exists() || root.join("src").join(&id).exists() {
         return Err(format!("{name} is taken. Try another name, or two words."));
     }
 

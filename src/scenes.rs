@@ -204,6 +204,13 @@ mod tests {
     }
 
     #[test]
+    fn every_scene_has_an_id_and_a_name_of_its_own() {
+        for (i, one) in SCENES.iter().enumerate() {
+            assert!(SCENES[..i].iter().all(|other| other.id != one.id && other.name.to_lowercase() != one.name.to_lowercase()), "{}", one.name);
+        }
+    }
+
+    #[test]
     fn a_text_finds_scenes_by_name_game_and_group() {
         let found = |text| SCENES.iter().filter(|kind| kind.is_in(3, text)).map(|kind| kind.id).collect::<Vec<_>>();
         for (text, id) in [
