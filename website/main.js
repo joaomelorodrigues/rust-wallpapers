@@ -1,4 +1,4 @@
-// What the page does: its clock, its buttons, and which scene goes where. scenes.js draws them.
+// What the page does: which scene is behind it, and at what hour. scenes.js draws them.
 
 import { SCENES, load, now, show } from "./scenes.js";
 
@@ -6,6 +6,7 @@ const $ = (query) => document.querySelector(query);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** The scenes on the page, by the id of their canvas. None until the engine is there, or if it never is. */
 const views = {};
+let chosen = "valley";
 
 /** An hour as people read it: 19.5 is 19:30. */
 function clock(hour) {
@@ -14,196 +15,84 @@ function clock(hour) {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-// The clocks.
-
-let shown = "";
 function tick() {
-  const time = clock(now());
-  if (time === shown) return;
-  shown = time;
-  const day = new Date().toLocaleDateString("en", { weekday: "short" });
-  for (const place of document.querySelectorAll("[data-clock]")) place.textContent = `${day} ${time}`;
-  $("#time").innerHTML = `It’s ${time}.<br>The valley knows.`;
+  const text = `It’s ${clock(now())}. Give your desktop a\u00a0sky.`;
+  if ($("#time").textContent !== text) $("#time").textContent = text;
 }
 tick();
 setInterval(tick, 1000);
 
-// The desktop, and the tabs under it.
+// The day that goes by behind the page.
 
-const REST = {
-  valley: "The sun crosses the sky and the lamps come on, all of it on your clock.",
-  lake: "It grazes over a mountain lake, while the light goes from one end of the sky to the other.",
-  dunes: "It goes over the dunes by day, and on under the stars.",
-  city: "The real one, on its tower. Late at night, windows go dark as people go to bed.",
-  hill: "It howls now and then, and more by night.",
-};
-const tabs = [...document.querySelectorAll("[role=tab]")];
-let chosen = "valley";
+const chapters = [...document.querySelectorAll("[data-chapter]")];
+const work = $(".work");
+let chapter = chapters[0];
+let behind = chosen;
+let frames = 0;
 
-/** Leaves the last picture over a canvas, and takes it away slowly. */
+/** The hour behind the page: now at the top, and further down that of the chapter, by how far it is read. */
+function hour() {
+  const { from, to } = chapter.dataset;
+  if (!from) return now();
+  // Whoever wants things to stand still gets one hour for each chapter.
+  const { top, height } = chapter.getBoundingClientRect();
+  const read = calm.matches ? 0.5 : Math.min(Math.max((innerHeight / 2 - top) / height, 0), 1);
+  return (Number(from) + (to - from) * read) % 24;
+}
+
+/** Leaves the last picture over a canvas, and takes it away in steps. */
 function fade(canvas) {
   if (calm.matches || !canvas.width) return;
   const last = document.createElement("canvas");
   last.width = canvas.width;
   last.height = canvas.height;
-  last.className = "last on";
+  last.style.imageRendering = "pixelated";
   last.setAttribute("aria-hidden", "true");
   last.getContext("2d").drawImage(canvas, 0, 0);
   canvas.after(last);
-  last.animate({ opacity: [1, 0] }, { duration: 600, easing: "ease" }).finished.then(() => last.remove());
+  last.animate({ opacity: [1, 0] }, { duration: 500, easing: "steps(6)" }).finished.then(() => last.remove());
 }
 
-function slide() {
-  const tab = tabs.find((tab) => tab.dataset.id === chosen);
-  tab.parentElement.style.setProperty("--x", `${tab.offsetLeft}px`);
-  tab.parentElement.style.setProperty("--w", `${tab.offsetWidth}px`);
-}
+function follow() {
+  const before = chapter;
+  chapter = chapters.findLast((one) => one.getBoundingClientRect().top <= innerHeight / 2) ?? chapters[0];
+  const place = chapter.dataset.chapter === "now" ? chosen : chapter.dataset.chapter;
+  const scene = SCENES.find(({ id }) => id === place);
+  if (place !== behind) {
+    if (views.sky) fade($("#sky"));
+    behind = place;
+    views.sky?.set(place);
+    $("#sky").setAttribute("aria-label", `${scene.name}, live`);
+  } else if (chapter !== before) views.sky?.redraw();
+  $("#hour").textContent = clock(hour());
+  $("#place").textContent = scene.name;
 
-function choose(id) {
-  if (id === chosen) return;
-  chosen = id;
-  const scene = SCENES.find((scene) => scene.id === id);
-  for (const tab of tabs) {
-    tab.setAttribute("aria-selected", tab.dataset.id === id);
-    tab.tabIndex = tab.dataset.id === id ? 0 : -1;
-  }
-  slide();
-  for (const card of cards.children) card.setAttribute("aria-pressed", card.dataset.id === id);
-  const lead = document.createElement("strong");
-  lead.textContent = `${scene.line}.`;
-  $("#about").replaceChildren(lead, ` ${REST[id]}`);
-  $("#chosen").textContent = scene.name;
-  $("#desktop").setAttribute("aria-labelledby", `tab-${id}`);
-  $("#hero").setAttribute("aria-label", `${scene.name}, live, at your hour`);
-  if (views.hero) {
-    fade($("#hero"));
-    views.hero.set(id);
-  }
-}
-
-tabs.forEach((tab, i) => {
-  tab.addEventListener("click", () => choose(tab.dataset.id));
-  tab.addEventListener("keydown", (event) => {
-    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[event.key];
-    if (to === undefined) return;
-    event.preventDefault();
-    const next = tabs.at(to % tabs.length);
-    choose(next.dataset.id);
-    next.focus();
-  });
-});
-const sizes = new ResizeObserver(slide);
-tabs.forEach((tab) => sizes.observe(tab));
-
-/** The page takes the hue of the sky, and keeps its own lightness, so that words stay easy to read. */
-function tint() {
-  const [r, g, b] = views.hero.colour();
-  const top = Math.max(r, g, b);
-  const range = top - Math.min(r, g, b);
-  if (!range) return;
-  const turn = top === r ? (g - b) / range : top === g ? 2 + (b - r) / range : 4 + (r - g) / range;
-  document.documentElement.style.setProperty("--hue", Math.round(turn * 60 + 360) % 360);
-}
-
-// The hour slider.
-
-const DAY = 1440;
-/** Hours a second, here and in the cards, as in the app. */
-const PACE = 2;
-const slider = $("#slider");
-/** The hour it is held at; `null` is now. */
-let held = null;
-/** When the day began to go by; 0 is not. */
-let since = 0;
-
-const gone = (since) => ((performance.now() - since) / 1000) * PACE;
-function dayHour() {
-  if (since) return (now() + gone(since)) % 24;
-  return held ?? now();
-}
-function readDay() {
-  // Once round, it is now again.
-  if (since && gone(since) >= 24) since = 0;
-  const hour = dayHour();
-  const time = clock(hour);
-  if ($("#hour").value === time) return;
-  $("#hour").value = time;
-  slider.setAttribute("aria-valuetext", time);
-  if (held === null) slider.value = hour * 60;
-  slider.style.setProperty("--at", slider.value / DAY);
-  playLabel();
-}
-function playLabel() {
-  const away = Boolean(since) || held !== null;
-  $("#play span").textContent = away ? "Back to now" : "Let the day go by";
-  $("#play use").setAttribute("href", away ? "#i-back" : "#i-play");
-}
-slider.addEventListener("input", () => {
-  since = 0;
-  held = slider.value / 60;
-  readDay();
-  playLabel();
-  views.day?.redraw();
-});
-$("#play").addEventListener("click", () => {
-  const away = since || held !== null;
-  held = null;
-  since = away ? 0 : performance.now();
-  readDay();
-  playLabel();
-  if (away) views.day?.redraw();
-});
-readDay();
-// For when no frame says so: with the scene still, or not there.
-setInterval(() => {
-  readDay();
-  if (since && calm.matches) views.day?.redraw();
-}, 500);
-
-// The window that covers a scene.
-
-let covered = false;
-let rest = 0;
-function cover(on) {
-  covered = on;
-  $("#covered").classList.toggle("shut", on);
-  $("#cover").textContent = on ? "Close the window" : "Open a window";
-  clearTimeout(rest);
-  // It rests once the window is all the way open.
-  rest = setTimeout(restOrDraw, on ? 500 : 0);
-}
-function restOrDraw() {
-  if (views.rests) views.rests.paused = covered;
+  const { top, bottom } = work.getBoundingClientRect();
+  const covered = top <= 0 && bottom >= $(".stage").offsetHeight;
+  work.classList.toggle("covers", covered);
+  if (views.sky && views.sky.paused !== covered) views.sky.paused = covered;
   $("#state").textContent = covered ? "Resting" : "Drawing";
-  $("#state").classList.toggle("resting", covered);
+  $("#state").classList.toggle("busy", !covered);
 }
-// By itself, until somebody takes over.
-const alone = calm.matches ? 0 : setInterval(() => cover(!covered), 4500);
-$("#cover").addEventListener("click", () => {
-  clearInterval(alone);
-  cover(!covered);
-});
+$(".hour").classList.add("on");
+addEventListener("scroll", follow, { passive: true });
+addEventListener("resize", follow);
+setInterval(follow, 1000);
+follow();
 
-// The menu.
+$("#sky").addEventListener("frame", () => ($("#frames").textContent = (++frames).toLocaleString("en")));
 
-const pressed = (button) => button.getAttribute("aria-pressed") === "true";
-function menuPause() {
-  if (views["menu-scene"]) views["menu-scene"].paused = pressed($("#pause")) || !$("#again").hidden;
+const dock = [...document.querySelectorAll(".dock button")];
+for (const button of dock) button.addEventListener("click", () => choose(button.dataset.id));
+
+/** Puts a scene behind the top of the page, and behind its end. */
+function choose(id) {
+  chosen = id;
+  for (const button of [...dock, ...cards.children]) button.setAttribute("aria-pressed", button.dataset.id === id);
+  $("#chosen").textContent = SCENES.find((scene) => scene.id === id).name;
+  views.end?.set(id);
+  follow();
 }
-for (const button of [$("#pause"), $("#login")]) {
-  button.addEventListener("click", () => {
-    button.setAttribute("aria-pressed", !pressed(button));
-    menuPause();
-  });
-}
-function quit(on) {
-  $("#menu-screen").classList.toggle("quit", on);
-  $("#again").hidden = !on;
-  menuPause();
-  (on ? $("#again") : $("#quit")).focus();
-}
-$("#quit").addEventListener("click", () => quit(true));
-$("#again").addEventListener("click", () => quit(false));
 
 // The window to choose a scene in.
 
@@ -217,8 +106,9 @@ for (const scene of SCENES) {
     <b>${scene.name}</b> <span>${scene.line}</span>`;
   card.addEventListener("click", () => choose(scene.id));
 
+  // Two hours a second, from when it was pointed at.
   let since = 0;
-  card.hour = () => (since ? (now() + gone(since)) % 24 : now());
+  card.hour = () => (since ? (now() + (performance.now() - since) / 500) % 24 : now());
   const go = () => {
     if (!calm.matches && card.matches(":hover, :focus-visible")) since ||= performance.now();
   };
@@ -246,29 +136,18 @@ for (const button of groups) {
 
 // The scenes.
 
-/** The size of a pixel: `most`, or less where that leaves too few of them for a scene. */
-const pixels = (most) => (width) => Math.min(most, width / 190);
-
-function put(canvas, id, options) {
-  const place = $(`#${canvas}`);
-  place.addEventListener("frame", () => place.classList.add("on"), { once: true });
-  views[canvas] = show(place, id, { pixel: pixels(3), ...options });
+/** How large the app draws a pixel, as `open` in src/scenes.rs has it. */
+function whole(width, height) {
+  const pixel = Math.min(Math.max(Math.min(height / 300, width / 190), 2), 8);
+  return Math.max(Math.floor(pixel * devicePixelRatio + 0.5), 1) / devicePixelRatio;
 }
 
 function start() {
-  put("hero", chosen);
-  $("#hero").addEventListener("frame", tint);
-  put("noon", "city", { hour: () => 12 });
-  put("night", "hill", { hour: () => 23 });
-  put("day", "valley", { hour: dayHour });
-  $("#day").addEventListener("frame", readDay);
-  put("rests", "lake", { pixel: pixels(2) });
-  restOrDraw();
-  put("mural", "hill", { hour: () => 23, pixel: 12 });
-  for (const screen of ["ultrawide", "tall", "laptop"]) put(screen, "city", { pixel: pixels(1) });
-  put("menu-scene", "dunes");
-  menuPause();
-  SCENES.forEach(({ id }, i) => put(`card-${id}`, id, { hour: cards.children[i].hour, pixel: pixels(1) }));
+  const put = (canvas, id, options) => (views[canvas] = show($(`#${canvas}`), id, options));
+  put("sky", behind, { hour, pixel: whole });
+  put("end", chosen, { pixel: whole });
+  SCENES.forEach(({ id }, i) => put(`card-${id}`, id, { hour: cards.children[i].hour, pixel: 1 }));
+  follow();
 }
 // Without them the page keeps its quiet colours, and everything else still works.
 load().then(start, (error) => console.error("The scenes could not be loaded.", error));
