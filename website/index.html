@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rust Wallpapers: live pixel-art wallpapers for Mac and Windows</title>
+  <meta name="description" content="Live pixel-art wallpapers for Mac and Windows that follow your own clock. Drawn by code as they run, in Rust. Free and open source.">
+  <meta name="theme-color" content="#fefdf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161617" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Rust Wallpapers">
+  <meta property="og:description" content="Your desktop, alive all day long. Live pixel-art wallpapers for Mac and Windows.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="scenes.js">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" class="sprite">
+    <symbol id="i-ask" viewBox="0 0 12 12"><path d="M1 1h10v1h-10zM0 2h12v2h-12zM0 4h2v2h-2zM4 4h1v2h-1zM7 4h1v2h-1zM10 4h2v2h-2zM0 6h12v2h-12zM1 8h10v1h-10zM2 9h3v1h-3zM2 10h2v1h-2z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 12 12"><path d="M3 2h1v1h-1zM8 2h1v1h-1zM2 3h2v1h-2zM8 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM0 5h2v2h-2zM10 5h2v2h-2zM1 7h2v1h-2zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h1v1h-1zM8 9h1v1h-1z"/></symbol>
+    <symbol id="i-mountains" viewBox="0 0 12 12"><path d="M4 2h2v1h-2zM3 3h4v2h-4zM8 4h1v1h-1zM2 5h6v1h-6zM9 5h2v1h-2zM2 6h10v1h-10zM1 7h11v1h-11zM0 8h12v2h-12z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 12 12"><path d="M1 2h4v1h-4zM1 3h10v1h-10zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h10v5h-10z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 12 12"><path d="M2 1h7v1h-7zM2 2h1v7h-1zM8 2h2v1h-2zM4 3h3v1h-3zM9 3h1v6h-1zM4 5h4v1h-4zM4 7h4v1h-4zM2 9h8v1h-8z"/></symbol>
+    <symbol id="i-prompt" viewBox="0 0 12 12"><path d="M1 2h2v1h-2zM2 3h2v1h-2zM3 4h2v1h-2zM4 5h2v1h-2zM3 6h2v1h-2zM2 7h2v1h-2zM1 8h2v1h-2zM6 8h5v1h-5z"/></symbol>
+    <symbol id="i-bin" viewBox="0 0 12 12"><path d="M4 1h4v1h-4zM1 2h10v1h-10zM2 4h8v1h-8zM2 5h1v4h-1zM4 5h1v4h-1zM7 5h1v4h-1zM9 5h1v4h-1zM2 9h8v1h-8z"/></symbol>
+    <symbol id="i-house" viewBox="0 0 12 12"><path d="M5 1h2v1h-2zM4 2h4v1h-4zM3 3h6v1h-6zM2 4h8v1h-8zM1 5h10v1h-10zM2 6h8v1h-8zM2 7h2v2h-2zM5 7h2v2h-2zM8 7h2v4h-2zM2 9h4v2h-4z"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 12 12"><path d="M5 0h2v2h-2zM4 2h4v1h-4zM3 3h6v1h-6zM4 4h4v1h-4zM3 5h6v1h-6zM2 6h8v1h-8zM3 7h6v1h-6zM2 8h8v1h-8zM1 9h10v1h-10zM5 10h2v2h-2z"/></symbol>
+    <symbol id="i-dunes" viewBox="0 0 12 12"><path d="M7 1h2v1h-2zM6 2h4v2h-4zM7 4h2v1h-2zM4 6h1v1h-1zM3 7h3v1h-3zM2 8h5v1h-5zM9 8h1v1h-1zM1 9h8v1h-8zM10 9h1v1h-1zM0 10h12v1h-12z"/></symbol>
+    <symbol id="i-tower" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v2h-6zM3 4h1v1h-1zM5 4h2v1h-2zM8 4h1v1h-1zM3 5h2v1h-2zM7 5h2v1h-2zM3 6h6v1h-6zM3 7h2v1h-2zM7 7h2v1h-2zM3 8h6v1h-6zM3 9h2v1h-2zM7 9h2v1h-2zM3 10h6v1h-6zM2 11h8v1h-8z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 12 12"><path d="M4 1h3v1h-3zM3 2h2v1h-2zM2 3h3v3h-3zM2 6h4v1h-4zM10 6h1v1h-1zM2 7h5v1h-5zM9 7h2v1h-2zM3 8h8v1h-8zM4 9h6v1h-6z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 12 12"><path d="M3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM1 3h2v1h-2zM5 3h1v3h-1zM9 3h2v1h-2zM1 4h1v4h-1zM10 4h1v4h-1zM5 6h3v1h-3zM1 8h2v1h-2zM9 8h2v1h-2zM2 9h2v1h-2zM8 9h2v1h-2zM3 10h6v1h-6z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 12 12"><path d="M3 1h2v1h-2zM3 2h4v1h-4zM3 3h6v1h-6zM3 4h7v1h-7zM3 5h8v2h-8zM3 7h7v1h-7zM3 8h6v1h-6zM3 9h4v1h-4zM3 10h2v1h-2z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 12 12"><path d="M10 1h1v1h-1zM9 2h2v1h-2zM8 3h2v1h-2zM1 4h1v1h-1zM7 4h2v1h-2zM1 5h2v1h-2zM6 5h2v1h-2zM2 6h2v1h-2zM5 6h2v1h-2zM3 7h3v1h-3zM4 8h1v1h-1z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 12 12"><path d="M1 1h4v4h-4zM7 1h4v4h-4zM1 7h4v4h-4zM7 7h4v4h-4z"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 12 12"><path d="M7 1h4v1h-4zM5 2h6v1h-6zM3 3h6v1h-6zM10 3h1v1h-1zM2 4h5v1h-5zM8 4h3v1h-3zM2 5h4v1h-4zM7 5h4v1h-4zM2 6h3v1h-3zM6 6h4v1h-4zM2 7h2v1h-2zM5 7h5v1h-5zM3 8h5v1h-5zM2 9h1v1h-1zM1 10h1v1h-1z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 12 12"><path d="M5 0h2v2h-2zM1 1h1v1h-1zM10 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM4 3h4v1h-4zM3 4h6v4h-6zM0 5h2v2h-2zM10 5h2v2h-2zM4 8h4v1h-4zM2 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM5 10h2v2h-2zM10 10h1v1h-1z"/></symbol>
+    <symbol id="i-frames" viewBox="0 0 12 12"><path d="M1 1h8v1h-8zM1 2h1v5h-1zM8 2h1v1h-1zM3 3h8v1h-8zM3 4h1v3h-1zM10 4h1v5h-1zM6 5h1v1h-1zM6 6h2v1h-2zM1 7h3v1h-3zM6 7h1v1h-1zM3 8h1v1h-1zM3 9h8v1h-8z"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 12 12"><path d="M1 1h2v1h-2zM4 1h5v1h-5zM2 2h2v1h-2zM8 2h2v1h-2zM1 3h4v1h-4zM9 3h2v1h-2zM1 4h1v4h-1zM3 4h3v1h-3zM10 4h1v4h-1zM4 5h3v1h-3zM5 6h3v1h-3zM6 7h3v1h-3zM1 8h2v1h-2zM7 8h4v1h-4zM2 9h2v1h-2zM8 9h2v1h-2zM3 10h5v1h-5zM9 10h2v1h-2z"/></symbol>
+    <symbol id="i-window" viewBox="0 0 12 12"><path d="M1 1h10v1h-10zM1 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM1 3h10v1h-10zM1 4h1v5h-1zM10 4h1v5h-1zM1 9h10v1h-10z"/></symbol>
+    <symbol id="i-screens" viewBox="0 0 12 12"><path d="M1 1h8v1h-8zM1 2h1v4h-1zM8 2h1v2h-1zM6 4h5v1h-5zM6 5h1v1h-1zM10 5h1v4h-1zM1 6h6v1h-6zM3 7h2v1h-2zM6 7h1v1h-1zM2 8h5v1h-5zM6 9h5v1h-5z"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 12 12"><path d="M2 2h8v1h-8zM2 3h1v4h-1zM9 3h1v4h-1zM2 7h8v1h-8zM0 9h12v1h-12zM1 10h10v1h-10z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 12 12"><path d="M2 1h2v1h-2zM8 1h2v1h-2zM1 2h4v1h-4zM7 2h4v1h-4zM1 3h10v3h-10zM2 6h8v1h-8zM3 7h6v1h-6zM4 8h4v1h-4zM5 9h2v1h-2z"/></symbol>
+    <symbol id="i-power" viewBox="0 0 12 12"><path d="M5 1h2v5h-2zM2 3h1v1h-1zM9 3h1v1h-1zM1 4h2v1h-2zM9 4h2v1h-2zM1 5h1v3h-1zM10 5h1v3h-1zM1 8h2v1h-2zM9 8h2v1h-2zM2 9h8v1h-8zM3 10h6v1h-6z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 12 12"><path d="M4 1h1v1h-1zM3 2h2v1h-2zM2 3h7v1h-7zM1 4h9v1h-9zM2 5h7v1h-7zM10 5h1v1h-1zM3 6h2v1h-2zM9 6h2v3h-2zM4 7h1v1h-1zM3 9h6v1h-6zM3 10h5v1h-5z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <a class="name" href="index.html"><img src="icon.png" alt="" width="40" height="40"><span>Rust Wallpapers</span> <small>v0.2.0</small></a>
+    <nav aria-label="Main">
+      <a href="faq.html"><svg class="glyph" aria-hidden="true"><use href="#i-ask"/></svg>FAQs</a>
+      <a class="button" href="https://github.com/joaomelorodrigues/rust-wallpapers"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="column">
+        <h1>
+          <span class="row">Your desktop, <span class="tiles" aria-hidden="true"><span class="tile"><canvas id="noon"></canvas></span><span class="tile"><canvas id="night"></canvas></span></span> alive</span>
+          <span class="row"><mark>all day</mark> long</span>
+        </h1>
+        <div class="buttons">
+          <a class="button main" href="https://github.com/joaomelorodrigues/rust-wallpapers"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg>Get it on GitHub</a>
+          <a class="button" href="#scenes"><svg class="glyph" aria-hidden="true"><use href="#i-mountains"/></svg>See the scenes <span class="badge">Free</span></a>
+        </div>
+      </div>
+
+      <div class="screen desktop" id="desktop" role="tabpanel" aria-labelledby="tab-valley">
+        <canvas id="hero" role="img" aria-label="Valley, live, at your hour"></canvas>
+        <div class="menubar" aria-hidden="true">
+          <b>Desktop</b><span>File</span><span>View</span><span>Window</span>
+          <img src="tray.png" alt="" width="18" height="18"><span data-clock></span>
+        </div>
+        <div class="dock" aria-hidden="true">
+          <img src="icon.png" alt="" width="60" height="60">
+          <i style="--a: #ffd36b; --b: #f0a63a"><svg class="glyph" aria-hidden="true"><use href="#i-folder"/></svg></i>
+          <i style="--a: #fffdf5; --b: #e6e0cf"><svg class="glyph" aria-hidden="true"><use href="#i-note"/></svg></i>
+          <i style="--a: #4a4d5e; --b: #24252f; color: #fff"><svg class="glyph" aria-hidden="true"><use href="#i-prompt"/></svg></i>
+          <hr>
+          <i style="--a: #eef1f4; --b: #bcc5ce"><svg class="glyph" aria-hidden="true"><use href="#i-bin"/></svg></i>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Scene on the desktop">
+        <button role="tab" id="tab-valley" data-id="valley" aria-controls="desktop" aria-selected="true"><svg class="glyph" aria-hidden="true"><use href="#i-house"/></svg><span>Valley</span></button>
+        <button role="tab" id="tab-lake" data-id="lake" aria-controls="desktop" aria-selected="false" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-tree"/></svg><span>Deer Lake</span></button>
+        <button role="tab" id="tab-dunes" data-id="dunes" aria-controls="desktop" aria-selected="false" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-dunes"/></svg><span>Dunes</span></button>
+        <button role="tab" id="tab-city" data-id="city" aria-controls="desktop" aria-selected="false" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-tower"/></svg><span>City</span></button>
+        <button role="tab" id="tab-hill" data-id="hill" aria-controls="desktop" aria-selected="false" tabindex="-1"><svg class="glyph" aria-hidden="true"><use href="#i-moon"/></svg><span>Wolf Hill</span></button>
+      </div>
+      <p class="about" id="about" aria-live="polite"><strong>Someone's whole day by a lake.</strong> The sun crosses the sky and the lamps come on, all of it on your clock.</p>
+    </section>
+
+    <section class="column clock" aria-labelledby="clock-title">
+      <p class="label"><svg class="glyph" aria-hidden="true"><use href="#i-clock"/></svg>On your own clock</p>
+      <h2 id="clock-title"><span id="time">It’s always<br>the right time.</span></h2>
+      <p class="lead">Every scene keeps the time your computer does. The&nbsp;sun crosses the sky, the lamps come on, the&nbsp;stars come out.</p>
+      <div class="screen wide">
+        <canvas id="day" role="img" aria-label="Valley, live, at the hour of the slider"></canvas>
+      </div>
+      <div class="hours">
+        <output id="hour" for="slider">12:00</output>
+        <input id="slider" type="range" min="0" max="1440" step="5" value="720" aria-label="Hour of the scene">
+        <button class="button" id="play"><svg class="glyph" aria-hidden="true"><use href="#i-play"/></svg><span>Let the day go by</span></button>
+      </div>
+    </section>
+
+    <section class="column" aria-labelledby="made-title">
+      <h2 id="made-title">Made to be<br>forgotten about.</h2>
+      <div class="mosaic">
+        <article class="card stops">
+          <div class="words">
+            <h3>It stops when you work.</h3>
+            <p>When windows cover the scene, it draws nothing at all. Close them and it goes on, at the right hour.</p>
+            <button class="button" id="cover">Open a window</button>
+          </div>
+          <div class="screen" id="covered">
+            <canvas id="rests" role="img" aria-label="Deer Lake, live, behind a window that opens and closes"></canvas>
+            <div class="menubar" aria-hidden="true"><b>Desktop</b><img src="tray.png" alt="" width="18" height="18"><span data-clock></span></div>
+            <div class="paper" aria-hidden="true"><i></i><b></b><b></b><b></b><b></b><b></b></div>
+            <p class="state" id="state">Drawing</p>
+          </div>
+        </article>
+
+        <article class="card code">
+          <div class="mural"><canvas id="mural" role="img" aria-label="The wolf of Wolf Hill at night, with every pixel as large as a tile"></canvas></div>
+          <div class="words">
+            <h3>Every pixel is code.</h3>
+            <p>Drawn in Rust as it runs, fifteen times a second.</p>
+          </div>
+          <ul>
+            <li>No images</li>
+            <li>No video</li>
+            <li>No browser inside</li>
+          </ul>
+        </article>
+
+        <article class="card light">
+          <div class="words">
+            <h3>Featherweight.</h3>
+            <p>What the app asks of your computer.</p>
+          </div>
+          <dl>
+            <div><dt>a frame, or so</dt><dd>0.3<small>ms</small></dd></div>
+            <div><dt>on disk, on a Mac</dt><dd>1.5<small>MB</small></dd></div>
+            <div><dt>images inside</dt><dd>0</dd></div>
+            <div><dt>network requests</dt><dd>0</dd></div>
+          </dl>
+        </article>
+
+        <article class="card every">
+          <div class="words">
+            <h3>Every screen.</h3>
+            <p>Wide, tall or in between, each gets a scene drawn to its own shape.</p>
+          </div>
+          <div class="screens">
+            <div class="screen"><canvas id="ultrawide" role="img" aria-label="City on a very wide screen"></canvas></div>
+            <div class="screen"><canvas id="tall" role="img" aria-label="City on a tall screen"></canvas></div>
+            <div class="screen"><canvas id="laptop" role="img" aria-label="City on a laptop"></canvas></div>
+          </div>
+        </article>
+
+        <article class="card lives">
+          <div class="words">
+            <h3>Lives in the menu bar.</h3>
+            <p>By the clock, on Windows. One small icon, and nothing else in your way.</p>
+          </div>
+          <div class="screen" id="menu-screen">
+            <canvas id="menu-scene" role="img" aria-label="Dunes, live, under the menu of the app"></canvas>
+            <div class="menubar" aria-hidden="true"><b>Desktop</b><span>File</span><span>View</span><span>Window</span><img src="tray.png" alt="" width="18" height="18"><span data-clock></span></div>
+            <div class="menu" role="group" aria-label="Menu of Rust Wallpapers, to try">
+              <a href="#scenes">Choose a Scene…</a>
+              <hr>
+              <button id="pause" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg>Pause</button>
+              <button id="login" aria-pressed="true"><svg class="glyph" aria-hidden="true"><use href="#i-check"/></svg>Start at Login</button>
+              <hr>
+              <button id="quit">Quit Rust Wallpapers</button>
+            </div>
+            <button class="button" id="again" hidden>Open it again</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="choose" id="scenes" aria-labelledby="scenes-title">
+      <p class="label"><svg class="glyph" aria-hidden="true"><use href="#i-grid"/></svg>Scenes</p>
+      <h2 id="scenes-title">Pick a place<br>for today.</h2>
+      <p class="lead">Point at a scene and it goes through its day. Click&nbsp;it, and it is on the desktop at the top of this page.</p>
+      <noscript><p class="lead">Valley, Deer Lake, Dunes, City and Wolf Hill. They come alive here once JavaScript is on.</p></noscript>
+      <div class="picker">
+        <div class="groups" role="group" aria-label="Groups of scenes">
+          <button aria-pressed="true"><svg class="glyph" aria-hidden="true"><use href="#i-grid"/></svg>All</button>
+          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-tower"/></svg>Cities</button>
+          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-mountains"/></svg>Landscapes</button>
+          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-leaf"/></svg>Slow Life</button>
+        </div>
+        <div class="shelf">
+          <h3 id="group">All</h3>
+          <div class="cards" id="cards" role="group" aria-labelledby="group"></div>
+          <p class="chosen"><span aria-live="polite">On the desktop: <b id="chosen">Valley</b></span> <a href="#desktop">See it</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="column" aria-labelledby="more-title">
+      <h2 class="hidden" id="more-title">In short</h2>
+      <ul class="features">
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-sun"/></svg>Follows<br>your clock</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-frames"/></svg>Fifteen frames<br>a second</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-offline"/></svg>No<br>network</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-window"/></svg>Rests when<br>covered</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-screens"/></svg>Every<br>screen</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-laptop"/></svg>Mac and<br>Windows</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-heart"/></svg>Free and<br>open source</li>
+        <li><svg class="glyph" aria-hidden="true"><use href="#i-power"/></svg>Starts<br>at login</li>
+      </ul>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <img src="icon.png" alt="" width="96" height="96">
+      <h2 id="closing-title">Give your desktop<br>a sky.</h2>
+      <a class="button main" href="https://github.com/joaomelorodrigues/rust-wallpapers"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg>Get it on GitHub</a>
+      <p>macOS 13 or later · Windows 10 and 11</p>
+    </section>
+  </main>
+
+  <footer>
+    <nav aria-label="Footer">
+      <a href="https://github.com/joaomelorodrigues/rust-wallpapers">GitHub</a>
+      <a href="faq.html">FAQs</a>
+      <a href="https://github.com/joaomelorodrigues/rust-wallpapers/blob/main/LICENSE">MIT licence</a>
+    </nav>
+    <p>Made by João Melo Rodrigues</p>
+    <p>An independent project, not affiliated with the Rust Foundation.</p>
+  </footer>
+</body>
+</html>

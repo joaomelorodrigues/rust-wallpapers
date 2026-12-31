@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQs: Rust Wallpapers</title>
+  <meta name="description" content="How to get Rust Wallpapers today, which systems it runs on, what it asks of a battery, and other questions about it.">
+  <meta name="theme-color" content="#fefdf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161617" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" class="sprite">
+    <symbol id="i-ask" viewBox="0 0 12 12"><path d="M1 1h10v1h-10zM0 2h12v2h-12zM0 4h2v2h-2zM4 4h1v2h-1zM7 4h1v2h-1zM10 4h2v2h-2zM0 6h12v2h-12zM1 8h10v1h-10zM2 9h3v1h-3zM2 10h2v1h-2z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 12 12"><path d="M3 2h1v1h-1zM8 2h1v1h-1zM2 3h2v1h-2zM8 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM0 5h2v2h-2zM10 5h2v2h-2zM1 7h2v1h-2zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h1v1h-1zM8 9h1v1h-1z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 12 12"><path d="M4 1h1v1h-1zM3 2h2v1h-2zM2 3h7v1h-7zM1 4h9v1h-9zM2 5h7v1h-7zM10 5h1v1h-1zM3 6h2v1h-2zM9 6h2v3h-2zM4 7h1v1h-1zM3 9h6v1h-6zM3 10h5v1h-5z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <a class="name" href="index.html"><img src="icon.png" alt="" width="40" height="40"><span>Rust Wallpapers</span> <small>v0.2.0</small></a>
+    <nav aria-label="Main">
+      <a href="faq.html" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-ask"/></svg>FAQs</a>
+      <a class="button" href="https://github.com/joaomelorodrigues/rust-wallpapers"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
+
+  <main id="main" class="faq">
+    <h1>Good questions.</h1>
+
+    <h2>What is it?</h2>
+    <p>A free app that puts a live pixel-art scene behind your desktop icons: a valley, a lake, dunes, a city, a hill with a wolf. Each follows your own clock, so the sun crosses the sky, the lamps come on and the stars come out. Every pixel is drawn by code as it runs. There are no images, video or browser inside.</p>
+
+    <h2>Which systems does it run on?</h2>
+    <p>macOS 13 or later, on Apple silicon and Intel, and Windows 10 and 11.</p>
+
+    <h2 id="get">How do I get it today?</h2>
+    <p>Ready-made installers are on their way, but there are none to download yet. Today it is built from its source, which needs Rust, through <a href="https://rustup.rs/">rustup</a>. Then, in a terminal:</p>
+    <pre tabindex="0" role="region" aria-label="Commands to build and run it"><code>git clone https://github.com/joaomelorodrigues/rust-wallpapers
+cd rust-wallpapers
+cargo run --release</code></pre>
+
+    <h2>Is it kind to my battery?</h2>
+    <p>It is made to be. It draws fifteen frames a second, each in about 0.3 ms, and nothing at all while windows cover it. The Mac app is 1.5 MB on disk. You can also pause it from its menu whenever you like.</p>
+
+    <h2>Does it cover my icons?</h2>
+    <p>No. It moves behind them, where your wallpaper is, and your desktop works as it always did.</p>
+
+    <h2>I have several screens. Does it do them all?</h2>
+    <p>Yes, every one, each drawn to its own shape.</p>
+
+    <h2>Does it send anything anywhere?</h2>
+    <p>No. The app uses no network at all. This website has no cookies and no analytics either.</p>
+
+    <h2>Is it from the Rust project?</h2>
+    <p>No. It is made in Rust, the programming language, and that is all the name means. It is an independent project, not affiliated with the Rust Foundation.</p>
+
+    <h2>Can I add a scene of my own?</h2>
+    <p>Yes. It is open source, under the MIT licence. <a href="https://github.com/joaomelorodrigues/rust-wallpapers/blob/main/src/scenes.rs"><code>src/scenes.rs</code></a> lists the scenes, and each has a file of its own to learn from.</p>
+
+    <p class="back"><a class="button" href="index.html"><svg class="glyph" aria-hidden="true"><use href="#i-back"/></svg>Back to the scenes</a></p>
+  </main>
+
+  <footer>
+    <nav aria-label="Footer">
+      <a href="https://github.com/joaomelorodrigues/rust-wallpapers">GitHub</a>
+      <a href="faq.html">FAQs</a>
+      <a href="https://github.com/joaomelorodrigues/rust-wallpapers/blob/main/LICENSE">MIT licence</a>
+    </nav>
+    <p>Made by João Melo Rodrigues</p>
+    <p>An independent project, not affiliated with the Rust Foundation.</p>
+  </footer>
+</body>
+</html>
