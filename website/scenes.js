@@ -7,7 +7,7 @@ export const SCENES = [
   { id: "grove", name: "Master Sword Pedestal", group: "Games", line: "An old sword in a ray of light" },
   { id: "lake", name: "Deer Lake", group: "Landscapes", line: "A deer above the water" },
   { id: "dunes", name: "Dunes", group: "Landscapes", line: "A caravan on the sand" },
-  { id: "city", name: "City", group: "Cities", line: "The clock tells the time" },
+  { id: "city", name: "London", group: "Cities", line: "The clock tells the time" },
   { id: "hill", name: "Wolf Hill", group: "Landscapes", line: "A wolf under a big moon" },
 ];
 

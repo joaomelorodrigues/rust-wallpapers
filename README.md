@@ -4,23 +4,45 @@ Live pixel-art wallpapers for Mac and Windows, made in [Rust](https://www.rust-l
 behind your desktop icons, on your own clock: the sun crosses the sky, the lamps come on, the stars
 come out.
 
+**Slow Life**
+
 - **Valley**: someone goes through their day in it.
-- **Monado Plain**: a red sword in the grass, whose lines light up at night. A fan's homage to
-  Xenoblade Chronicles, drawn from scratch; not made or approved by Nintendo or Monolith Soft.
-- **Master Sword Pedestal**: the Master Sword in its forest, with Koroks, fairies and Silent
-  Princesses, and a Blupee at night. A fan's homage to The Legend of Zelda: Breath of the Wild, drawn
-  from scratch; not made or approved by Nintendo.
-- **Buster Sword Church**: the Buster Sword among the lilies of a ruined church. A fan's homage to
-  Final Fantasy VII, drawn from scratch; not made or approved by Square Enix.
-- **Coiled Sword Bonfire**: the sword of a bonfire on a plain of ash, under a sun that goes dark. A
-  fan's homage to Dark Souls III, drawn from scratch; not made or approved by FromSoftware or Bandai
-  Namco.
-- **Frostmourne**: the cursed sword in its ice, whose runes light up under the northern lights. A
-  fan's homage to Warcraft, drawn from scratch; not made or approved by Blizzard Entertainment.
+
+**Cities**
+
+- **London**: Big Ben tells the time, and windows go dark as people go to bed.
+- **Lisbon**: a yellow tram climbs the hill, over the roofs, the castle and the bridge.
+- **Paris**: the Eiffel Tower over the Seine, in gold at night.
+- **New York**: Manhattan behind the Brooklyn Bridge.
+- **Tokyo**: Tokyo Tower among the cherry blossom, and Mount Fuji far behind.
+- **Rio de Janeiro**: the Sugarloaf and its cable car, and Christ the Redeemer over the bay.
+
+**Landscapes**
+
 - **Deer Lake**: a deer that grazes above a mountain lake.
 - **Dunes**: a caravan that goes over them.
-- **City**: a clock tower that tells the time, and windows that go dark as people go to bed.
 - **Wolf Hill**: a wolf that howls under a very big moon.
+- **Savanna**: elephants pass a great acacia, under Kilimanjaro.
+- **Rainforest Falls**: a great waterfall, and macaws that fly by.
+- **Lavender Fields**: rows of lavender that run to an old farmhouse in Provence.
+- **Lagoon**: palms, a hut above the water, and a peak like that of Bora Bora.
+- **Autumn River**: a red covered bridge among the maples.
+
+**Games**, swords out of ten of them, each in a place of its own:
+
+- **Monado Plain**: Xenoblade Chronicles, of Nintendo and Monolith Soft.
+- **Master Sword Pedestal**: The Legend of Zelda: Breath of the Wild, of Nintendo.
+- **Buster Sword Church**: Final Fantasy VII, of Square Enix.
+- **Coiled Sword Bonfire**: Dark Souls III, of FromSoftware and Bandai Namco.
+- **Frostmourne**: Warcraft, of Blizzard Entertainment.
+- **Diamond Sword Hill**: Minecraft, of Mojang and Microsoft.
+- **Energy Sword Ring**: Halo, of Microsoft.
+- **Sakai Katana Field**: Ghost of Tsushima, of Sucker Punch and Sony Interactive Entertainment.
+- **Nail in the City of Tears**: Hollow Knight, of Team Cherry.
+- **Silver Sword of Geralt**: The Witcher 3: Wild Hunt, of CD Projekt Red.
+
+These are a fan's homages, drawn from scratch. None is made or approved by the owners of the games, to
+whom the swords, names and places belong.
 
 Every pixel is drawn as it runs, in Rust, fifteen times a second, with no images, video or browser.
 It uses no network, and stops while windows cover it. It runs on macOS 13 or later, and on Windows
