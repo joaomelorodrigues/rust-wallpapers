@@ -38,30 +38,35 @@
 
   <main id="main">
     <section class="hero">
-      <canvas id="sky" role="img" aria-label="Sword Grove, live, at your hour"></canvas>
+      <canvas id="sky" role="img" aria-label="Sword Grove, live"></canvas>
       <div class="say">
         <h1>Your desktop, alive all&nbsp;day&nbsp;long.</h1>
         <p>Live pixel-art wallpapers for Mac and Windows. Quiet valleys, cities at night and the game worlds you never forgot, all on your own clock.</p>
         <div class="buttons">
           <a class="button main" href="https://github.com/joaomelorodrigues/rust-wallpapers"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg>Get it on GitHub</a>
-          <button class="button" id="toggle" aria-expanded="true" aria-controls="picker">Hide the window</button>
         </div>
         <noscript><p>Valley, Sword Plain, Sword Grove, Deer Lake, Dunes, City and Wolf Hill. They come alive here once JavaScript is on.</p></noscript>
       </div>
-      <div class="picker" id="picker">
-        <div class="groups" role="group" aria-label="Groups of scenes">
-          <button aria-pressed="true"><svg class="glyph" aria-hidden="true"><use href="#i-grid"/></svg>All</button>
-          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-tower"/></svg>Cities</button>
-          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-pad"/></svg>Games</button>
-          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-mountains"/></svg>Landscapes</button>
-          <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-leaf"/></svg>Slow Life</button>
+      <div class="side">
+        <div class="picker" id="picker">
+          <div class="groups" role="group" aria-label="Groups of scenes">
+            <button aria-pressed="true"><svg class="glyph" aria-hidden="true"><use href="#i-grid"/></svg>All</button>
+            <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-tower"/></svg>Cities</button>
+            <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-pad"/></svg>Games</button>
+            <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-mountains"/></svg>Landscapes</button>
+            <button aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#i-leaf"/></svg>Slow Life</button>
+          </div>
+          <div class="shelf">
+            <h2 id="group">All</h2>
+            <div class="cards" id="cards" role="group" aria-labelledby="group"></div>
+          </div>
+          <div class="hour">
+            <b id="hour">10:00</b>
+            <input id="day" type="range" min="0" max="24" step="0.25" value="10" autocomplete="off" aria-label="Hour of the day" aria-valuetext="10:00">
+          </div>
         </div>
-        <div class="shelf">
-          <h2 id="group">All</h2>
-          <div class="cards" id="cards" role="group" aria-labelledby="group"></div>
-        </div>
+        <button id="toggle" aria-expanded="true" aria-controls="picker">Hide window</button>
       </div>
-      <p class="hour" aria-live="polite"><b id="hour" aria-live="off"></b> <span id="place">Sword Grove</span></p>
     </section>
 
     <section class="column" id="games">
@@ -96,7 +101,7 @@
       <ul class="facts">
         <li><b>Rests when you work.</b> When windows cover it, it draws nothing at all.</li>
         <li><b>Light.</b> A frame takes 0.2 to 1.3 ms to draw on an M1 Max, fifteen times a second.</li>
-        <li><b>All code.</b> No scene uses an image or a video. The Mac app is 1.5 MB.</li>
+        <li><b>All code.</b> No scene uses an image or a video. The Mac app is 1.6 MB.</li>
         <li><b>On every screen,</b> wide or tall, each drawn to its own shape.</li>
         <li><b>In the menu bar,</b> or by the clock on Windows. Pause it there, or have it start at login.</li>
         <li><b>Free and open source.</b> MIT licence, and it uses no network.</li>

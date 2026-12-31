@@ -116,6 +116,7 @@ footer a:hover { text-decoration: underline; }
   --window: #171d38;
   --side: #11162d;
   --line: rgb(255 255 255 / .13);
+  --day: linear-gradient(90deg, #41508c 20%, #f0a58c 29%, #7cc0f0 40% 65%, #f5a05a 77%, #8c5a96 83%, #41508c 91%);
 }
 .home .top { position: absolute; z-index: 3; inset: 0 0 auto; }
 .home .top a { text-shadow: 0 1px 10px rgb(8 12 30 / .5); }
@@ -134,14 +135,23 @@ footer a:hover { text-decoration: underline; }
 h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: 1.04; }
 .say p { max-width: 25em; margin-top: 22px; font-size: 20px; text-wrap: pretty; }
 .buttons { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; text-shadow: none; }
-#toggle { min-width: 176px; }
-.hour { position: absolute; left: max(32px, 50vw - 688px); bottom: 28px; padding: 8px 14px; border-radius: 12px; background: var(--button); font-size: 15px; }
-.hour b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.hour b:not(:empty) { margin-right: 4px; }
-
 /* The window to choose a scene in. */
 
-.picker { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-self: start; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: rgb(23 29 56 / .94); box-shadow: 0 30px 80px -20px rgb(0 0 0 / .55); }
+.picker { display: grid; grid-template-columns: 140px minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: rgb(23 29 56 / .94); box-shadow: 0 30px 80px -20px rgb(0 0 0 / .55); }
+/* The hour that all of the page's scenes are at. */
+.hour { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-top: 1px solid var(--line); background: rgb(17 22 45 / .7); font-size: 14px; }
+.hour b { min-width: 2.7em; font-variant-numeric: tabular-nums; }
+.hour input { appearance: none; flex: 1; min-width: 0; height: 24px; margin: 0; background: none; cursor: pointer; }
+/* A day of sky. The two engines want it said apart. */
+.hour input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--day); }
+.hour input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--day); }
+.hour input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
+.hour input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+/* It keeps its room, so the slider and the button stay where they are. */
+.picker.away { visibility: hidden; }
+.away .hour { visibility: visible; border: 0; border-radius: 14px; }
+#toggle { display: block; min-height: 32px; margin: 10px auto 0; padding: 0 12px; border: 0; border-radius: 10px; background: rgb(12 17 36 / .6); color: #e4e7f2; font-size: 13.5px; transition: background-color .2s; }
+#toggle:hover { background: rgb(12 17 36 / .85); }
 .groups { display: flex; flex-direction: column; gap: 4px; padding: 58px 8px 16px; background: rgb(17 22 45 / .7); border-right: 1px solid var(--line); }
 .groups button { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 9px; border: 0; border-radius: 10px; background: none; font-size: 14px; white-space: nowrap; transition: background-color .2s; }
 .groups .glyph { width: 18px; height: 18px; }
@@ -233,8 +243,6 @@ h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: 1.04; }
   .say p, .lead, .faq p { font-size: 18px; }
   .buttons { gap: 10px; margin-top: 24px; }
   .buttons .button { flex: 1 0 auto; min-height: 54px; padding: 0 14px; font-size: 16px; }
-  #toggle { min-width: 0; }
-  .hour { left: 50%; translate: -50%; white-space: nowrap; }
   .picker { grid-template-columns: minmax(0, 1fr); }
   .groups { flex-direction: row; justify-content: space-between; gap: 0; overflow-x: auto; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
   .groups button { padding: 0 8px; font-size: 13px; }

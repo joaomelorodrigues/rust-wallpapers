@@ -1,21 +1,27 @@
 // What the page does: which scene is where, and at what hour. scenes.js draws them.
 
-import { SCENES, load, now, show } from "./scenes.js";
+import { SCENES, load, show } from "./scenes.js";
 
 const $ = (query) => document.querySelector(query);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /** The scenes on the page, by the id of their canvas. None until the engine is there, or if it never is. */
 const views = {};
-/** The hour that a canvas has, by its id, where it is not the hour it is. */
+/** What gives a canvas its hour, by its id, where that is not the slider alone. */
 const hours = {};
 let chosen = "grove";
 
-function tick() {
-  const minutes = Math.floor(now() * 60);
-  $("#hour").textContent = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
-}
-tick();
-setInterval(tick, 1000);
+/** The hour of every scene here that has none of its own: that of the slider, whatever time it is. */
+let hour = 10;
+const day = $("#day");
+day.addEventListener("input", () => {
+  hour = Number(day.value);
+  const time = `${Math.floor(hour) % 24}:${String((hour % 1) * 60).padStart(2, "0")}`;
+  $("#hour").textContent = time;
+  day.setAttribute("aria-valuetext", time);
+  views.sky?.redraw();
+});
+// The rest get there by themselves, except where things stand still.
+day.addEventListener("change", () => Object.values(views).forEach((view) => view.redraw()));
 
 /** Has the day go by on a canvas, two hours a second, while the pointer or the keyboard is on `place`. */
 function wind(place, canvas) {
@@ -24,7 +30,7 @@ function wind(place, canvas) {
   const go = () => {
     if (!calm.matches && on()) since ||= performance.now();
   };
-  hours[canvas.id] = () => (since ? (now() + (performance.now() - since) / 500) % 24 : now());
+  hours[canvas.id] = () => (hour + (since && (performance.now() - since) / 500)) % 24;
   place.addEventListener("pointerenter", go);
   place.addEventListener("focusin", go);
   // Not on leaving: a finger that taps leaves a card at once, and some browsers never focus it.
@@ -61,11 +67,20 @@ for (const button of groups) {
   });
 }
 
-$("#toggle").addEventListener("click", () => {
-  const open = $("#picker").toggleAttribute("hidden") === false;
+/** Shows the window, or hides it and lets its scenes rest. */
+function lay(open) {
   $("#toggle").setAttribute("aria-expanded", open);
-  $("#toggle").textContent = open ? "Hide the window" : "Choose a scene";
-});
+  $("#toggle").textContent = open ? "Hide window" : "Choose a scene";
+  $("#picker").classList.toggle("away", !open);
+  for (const { id } of SCENES) {
+    const view = views[`card-${id}`];
+    if (!view) continue;
+    view.paused = !open;
+    if (open) view.redraw();
+  }
+}
+const isOpen = () => $("#toggle").getAttribute("aria-expanded") === "true";
+$("#toggle").addEventListener("click", () => lay(!isOpen()));
 
 /** Leaves the last picture over a canvas, and takes it away in steps. */
 function fade(canvas) {
@@ -86,8 +101,7 @@ function choose(id) {
   chosen = id;
   const { name } = SCENES.find((scene) => scene.id === id);
   for (const card of cards.children) card.setAttribute("aria-pressed", card.dataset.id === id);
-  $("#place").textContent = name;
-  $("#sky").setAttribute("aria-label", `${name}, live, at your hour`);
+  $("#sky").setAttribute("aria-label", `${name}, live`);
   if (!views.sky) return;
   fade($("#sky"));
   views.sky.set(id);
@@ -112,9 +126,10 @@ function whole(width, height) {
 }
 
 function start() {
-  const put = (canvas, id, options) => (views[canvas] = show(document.getElementById(canvas), id, { hour: hours[canvas], ...options }));
+  const put = (canvas, id, options) => (views[canvas] = show(document.getElementById(canvas), id, { hour: hours[canvas] ?? (() => hour), ...options }));
   put("sky", chosen, { pixel: whole });
   for (const { id } of SCENES) put(`card-${id}`, id, { pixel: 1 });
+  lay(isOpen());
   for (const id of ["grove", "plain"]) put(`game-${id}`, id, { pixel: 2 });
   for (const { id } of document.querySelectorAll(".hours canvas")) put(id, "city", { hour: () => Number(id.slice(3)), pixel: 2.5 });
 }
