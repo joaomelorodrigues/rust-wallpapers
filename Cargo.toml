@@ -3,7 +3,7 @@ name = "rust-wallpapers"
 version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "Live pixel-art wallpapers for Mac and Windows, on your own clock"
+description = "Live pixel-art wallpapers for Mac, Windows and Android, on your own clock"
 repository = "https://github.com/joaomelorodrigues/rust-wallpapers"
 
 [target.'cfg(target_os = "macos")'.dependencies]

@@ -2,8 +2,8 @@
 
 ![Six of the scenes from dawn to night: Lavender Fields, Master Sword Pedestal, Lisbon, Coiled Sword Bonfire, Tokyo and Frostmourne](assets/readme.png)
 
-Live pixel-art wallpapers for Mac and Windows, made in [Rust](https://www.rust-lang.org/). They move
-behind your desktop icons, on your own clock: the sun crosses the sky, the lamps come on, the stars
+Live pixel-art wallpapers for Mac, Windows and Android, made in [Rust](https://www.rust-lang.org/).
+They move behind your icons, on your own clock: the sun crosses the sky, the lamps come on, the stars
 come out.
 
 **Slow Life**
@@ -47,13 +47,15 @@ These are a fan's homages, drawn from scratch. None is made or approved by the o
 whom the swords, names and places belong.
 
 Every pixel is drawn as it runs, in Rust, fifteen times a second, with no images, video or browser.
-It uses no network, and stops while windows cover it. It runs on macOS 13 or later, and on Windows
-10 and 11.
+It uses no network, and stops while windows cover it. It runs on macOS 13 or later, on Windows 10 and
+11, and, as a first version, on Android 8 or later with 64-bit ARM.
 
 The icon in the menu bar, or by the clock on Windows, opens the window to choose a scene in. Its
 menu also pauses it, starts it at login, or quits. Under the pointer, a card goes through its day.
 The slider puts all the cards at any hour, and leaves the desktop on yours. The search finds a scene
 by its name, its group or the game it comes from.
+
+On Android, the app shows every scene as it is on your screen now. Tap one, and then *Set wallpaper*.
 
 ## Create your own
 
