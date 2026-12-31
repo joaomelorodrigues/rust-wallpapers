@@ -109,6 +109,8 @@ impl Picker {
         window.setTitlebarAppearsTransparent(true);
         window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
         window.setMovableByWindowBackground(true);
+        // Opened again, it comes to the Space that is seen.
+        window.setCollectionBehavior(NSWindowCollectionBehavior::MoveToActiveSpace);
         window.center();
         let root = flipped(rect(0., 0., width, height), mtm);
         window.setContentView(Some(&root));
@@ -214,8 +216,10 @@ impl Picker {
         self.slider.setDoubleValue(hour);
         self.show_hour(hour);
         self.mark(scene);
+        // The system may not make the app the active one, as it has no Dock icon: the window comes to the front all the same.
         NSApplication::sharedApplication(self.window.mtm()).activate();
         self.window.makeKeyAndOrderFront(None);
+        self.window.orderFrontRegardless();
     }
 
     /// Puts every card at this hour.
