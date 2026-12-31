@@ -84,6 +84,13 @@ Start-Sleep 1
 "the wheel moved the cards by $($high - [Win]::Top($last))"
 if ($high - [Win]::Top($last) -lt 50) { throw 'the wheel does not move the cards' }
 Picture 'scrolled' | Out-Null
+$slider = [Win]::Child($picker, 'msctls_trackbar32', '')
+if ($slider -eq [IntPtr]::Zero) { throw 'no slider for the hour' }
+# The key Home puts it at midnight.
+[Win]::SendMessage($slider, 0x100, [IntPtr]0x24, [IntPtr]::Zero) | Out-Null
+Start-Sleep 1
+if ([Win]::SendMessage($slider, 0x400, [IntPtr]::Zero, [IntPtr]::Zero) -ne [IntPtr]::Zero) { throw 'the slider does not move' }
+Picture 'midnight' | Out-Null
 $group = [Win]::Child($picker, 'Button', 'Landscapes')
 [Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 1

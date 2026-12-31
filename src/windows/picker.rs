@@ -2,7 +2,7 @@
 //! Its parts are buttons of the system that are drawn here, so the keyboard and Narrator know them.
 
 use super::{hour, pick, picked, stretch, wide};
-use crate::scenes::{Preview, CARD, FRAME, GROUPS, SCENES};
+use crate::scenes::{clock, Preview, CARD, FRAME, GROUPS, SCENES};
 use std::cell::RefCell;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
@@ -11,7 +11,7 @@ use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Dwm::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Controls::{SetScrollInfo, DRAWITEMSTRUCT, ODS_FOCUS, ODS_NOFOCUSRECT};
+use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -23,6 +23,11 @@ pub const LIST: PCWSTR = w!("RustWallpapersCards");
 // Numbers of the buttons.
 const GROUP: usize = 100;
 const SCENE: usize = 200;
+const HOUR: usize = 300;
+/// Steps of the slider to an hour.
+const STEPS: f64 = 4.;
+/// Not in windows-sys.
+const TBM_GETPOS: u32 = WM_USER;
 
 // In points.
 const SIDE: i32 = 180;
@@ -50,6 +55,11 @@ struct Picker {
     cards: Vec<(HWND, Preview)>,
     group: usize,
     scene: &'static str,
+    /// The hour on the cards, for whoever wants to see a scene at another: now, each time it opens.
+    hour: f64,
+    slider: HWND,
+    /// Still pictures are drawn once for each hour.
+    fresh: bool,
     /// Pixels to a point. shortcut: that of the main screen, take WM_DPICHANGED if it looks small on another.
     dpr: f64,
     /// For titles, names, and the rest.
@@ -64,6 +74,41 @@ thread_local! {
 impl Picker {
     fn px(&self, points: i32) -> i32 {
         (points as f64 * self.dpr).round() as i32
+    }
+
+    /// Where the hour is written.
+    fn time(&self) -> RECT {
+        let right = SIDE + EDGE + CARD.0 * ACROSS as i32 + GAP * (ACROSS as i32 - 1) - 190;
+        RECT { left: self.px(right - 44), top: self.px(24), right: self.px(right), bottom: self.px(52) }
+    }
+
+    /// The slider: a thin line, and a round thumb. Says whether the system is to draw the rest.
+    fn slide(&self, part: &NMCUSTOMDRAW) -> u32 {
+        if part.dwDrawStage == CDDS_PREPAINT {
+            return CDRF_NOTIFYITEMDRAW;
+        }
+        if part.dwDrawStage != CDDS_ITEMPREPAINT {
+            return CDRF_DODEFAULT;
+        }
+        let RECT { left, top, right, bottom } = part.rc;
+        let middle = (top + bottom) / 2;
+        // SAFETY: what is made here is let go of here.
+        unsafe {
+            let colour = if part.dwItemSpec == TBCD_THUMB as usize { TEXT } else { LIT };
+            let (brush, pen) = (CreateSolidBrush(colour), GetStockObject(NULL_PEN));
+            let old = (SelectObject(part.hdc, brush), SelectObject(part.hdc, pen));
+            if part.dwItemSpec == TBCD_THUMB as usize {
+                let (across, half) = ((left + right) / 2, self.px(7));
+                Ellipse(part.hdc, across - half, middle - half, across + half + 1, middle + half + 1);
+            } else if part.dwItemSpec == TBCD_CHANNEL as usize {
+                let half = self.px(2);
+                RoundRect(part.hdc, left, middle - half, right + 1, middle + half + 1, half * 2, half * 2);
+            }
+            SelectObject(part.hdc, old.0);
+            SelectObject(part.hdc, old.1);
+            DeleteObject(brush);
+        }
+        CDRF_SKIPDEFAULT
     }
 
     fn text(&self, dc: HDC, text: &str, font: usize, colour: COLORREF, x: i32, y: i32) {
@@ -137,10 +182,27 @@ pub fn open() {
     if let Some(window) = PICKER.with_borrow(|p| p.as_ref().map(|p| p.window)) {
         // SAFETY: plain calls, on the thread of the window.
         unsafe {
+            show_hour(hour());
+            if let Some((slider, hour)) = PICKER.with_borrow(|p| p.as_ref().map(|p| (p.slider, p.hour))) {
+                SendMessageW(slider, TBM_SETPOS, 1, (hour * STEPS) as LPARAM);
+            }
             ShowWindow(window, SW_SHOWNORMAL);
             SetForegroundWindow(window);
         }
     }
+}
+
+/// Puts every card at this hour.
+fn show_hour(hour: f64) {
+    let Some((window, time)) = PICKER.with_borrow_mut(|p| {
+        let p = p.as_mut()?;
+        (p.hour, p.fresh) = (hour, true);
+        Some((p.window, p.time()))
+    }) else {
+        return;
+    };
+    // SAFETY: plain call.
+    unsafe { InvalidateRect(window, &time, 0) };
 }
 
 fn make() {
@@ -176,6 +238,15 @@ fn make() {
             let group = button(window, name, GROUP + i, SIDE - 20, 34);
             SetWindowPos(group, null_mut(), px(10), px(24 + i as i32 * 38), 0, 0, SWP_NOSIZE | SWP_NOZORDER);
         }
+        // The kind of the system, for the keyboard and Narrator; `slide` draws it.
+        let kinds = INITCOMMONCONTROLSEX { dwSize: size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_BAR_CLASSES };
+        InitCommonControlsEx(&kinds);
+        let slider = CreateWindowExW(
+            0, TRACKBAR_CLASSW, w!("Hour of the day"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_NOTICKS,
+            px(width - EDGE - 184), px(24), px(184), px(28), window, HOUR as HMENU, program, null(),
+        );
+        SendMessageW(slider, TBM_SETRANGE, 0, ((24. * STEPS) as LPARAM) << 16);
+        SendMessageW(slider, TBM_SETPAGESIZE, 0, STEPS as LPARAM);
         let card = |(i, kind): (usize, &crate::scenes::Kind)| {
             (button(list, &format!("{}, {}", kind.name, kind.line), SCENE + i, CARD.0, HIGH), Preview::new(kind, hour()))
         };
@@ -184,7 +255,7 @@ fn make() {
             CreateFontW(-px(points), 0, 0, 0, weight as i32, 0, 0, 0, DEFAULT_CHARSET as u32, OUT_DEFAULT_PRECIS as u32, CLIP_DEFAULT_PRECIS as u32, CLEARTYPE_QUALITY as u32, 0, w!("Segoe UI"))
         };
         let fonts = [font(24, FW_SEMIBOLD), font(14, FW_SEMIBOLD), font(13, FW_NORMAL)];
-        PICKER.set(Some(Picker { window, list, cards, group: 0, scene: picked(), dpr, fonts }));
+        PICKER.set(Some(Picker { window, list, cards, group: 0, scene: picked(), hour: hour(), slider, fresh: true, dpr, fonts }));
     }
     show_group(0);
 }
@@ -193,7 +264,7 @@ fn make() {
 fn show_group(group: usize) {
     let Some((window, list, cards, places)) = PICKER.with_borrow_mut(|p| {
         let p = p.as_mut()?;
-        p.group = group;
+        (p.group, p.fresh) = (group, true);
         let cards: Vec<HWND> = p.cards.iter().map(|c| c.0).collect();
         let place = |n: usize| {
             let (x, y) = ((n % ACROSS) as i32, (n / ACROSS) as i32);
@@ -335,20 +406,20 @@ pub fn draw(calm: bool) {
         let Some(p) = p else { return };
         // SAFETY: plain calls about windows of this thread; none of them sends a message.
         unsafe {
-            if calm || IsWindowVisible(p.window) == 0 || IsIconic(p.window) != 0 {
+            if (calm && !p.fresh) || IsWindowVisible(p.window) == 0 || IsIconic(p.window) != 0 {
                 return;
             }
-            let hour = hour();
+            let fresh = std::mem::take(&mut p.fresh);
             for i in 0..p.cards.len() {
                 let button = p.cards[i].0;
-                if IsWindowVisible(button) == 0 {
+                if !fresh && IsWindowVisible(button) == 0 {
                     continue;
                 }
                 let dc = GetDC(button);
                 let mut seen: RECT = zeroed();
-                // Not those that are scrolled away.
-                if GetClipBox(dc, &mut seen) != NULLREGION {
-                    p.cards[i].1.step(hour, FRAME, button == under);
+                // Not those that are scrolled away, but for a new hour.
+                if GetClipBox(dc, &mut seen) != NULLREGION || fresh {
+                    p.cards[i].1.step(p.hour, if calm { 0. } else { FRAME }, !calm && button == under);
                     p.picture(dc, i);
                 }
                 ReleaseDC(button, dc);
@@ -387,6 +458,19 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
                 show_group(id - GROUP);
             }
         }
+        WM_HSCROLL if l != 0 => show_hour(SendMessageW(l as HWND, TBM_GETPOS, 0, 0) as f64 / STEPS),
+        WM_NOTIFY => {
+            // The system sends a pointer to this structure, or to one that starts with it, with this message.
+            let from = &*(l as *const NMHDR);
+            if from.idFrom == HOUR && from.code == NM_CUSTOMDRAW {
+                return PICKER.with_borrow(|p| p.as_ref().map_or(CDRF_DODEFAULT, |p| p.slide(&*(l as *const NMCUSTOMDRAW)))) as LRESULT;
+            }
+        }
+        // What is behind the slider.
+        WM_CTLCOLORSTATIC => {
+            SetDCBrushColor(w as HDC, GROUND);
+            return GetStockObject(DC_BRUSH) as LRESULT;
+        }
         // The wheel turns where the keyboard is, and that can be at the side.
         WM_MOUSEWHEEL => {
             if let Some(list) = PICKER.with_borrow(|p| p.as_ref().map(|p| p.list)) {
@@ -407,6 +491,11 @@ pub unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, 
                     DeleteObject(brush);
                 }
                 p.text(dc, GROUPS[p.group], 0, TEXT, SIDE + EDGE - 1, 22);
+                let (mut place, time) = (p.time(), wide(&clock(p.hour)));
+                let old = SelectObject(dc, p.fonts[2]);
+                SetTextColor(dc, QUIET);
+                DrawTextW(dc, time.as_ptr(), -1, &mut place, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+                SelectObject(dc, old);
             });
             EndPaint(window, &paint);
         }

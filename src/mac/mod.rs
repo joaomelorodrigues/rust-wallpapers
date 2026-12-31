@@ -63,6 +63,12 @@ define_class!(
                 picker.show_group(button.tag() as usize);
             }
         }
+        #[unsafe(method(hour:))]
+        fn hour(&self, slider: &NSSlider) {
+            if let Some(picker) = self.ivars().picker.borrow_mut().as_mut() {
+                picker.show_hour(slider.doubleValue());
+            }
+        }
         #[unsafe(method(scene:))]
         fn scene(&self, button: &NSButton) {
             let Some(kind) = SCENES.get(button.tag() as usize) else { return };
@@ -189,7 +195,7 @@ impl App {
 
     fn open_picker(&self) {
         let mut picker = self.ivars().picker.borrow_mut();
-        picker.get_or_insert_with(|| Picker::new(self, self.mtm())).open(self.kind().id);
+        picker.get_or_insert_with(|| Picker::new(self, self.mtm())).open(self.kind().id, hour());
     }
 
     /// One scene on each screen, in place of those that were there.
@@ -213,7 +219,7 @@ impl App {
             screen.plate.show(screen.player.scene.canvas());
         }
         if let Some(picker) = self.ivars().picker.borrow_mut().as_mut() {
-            picker.draw(calm, hour());
+            picker.draw(calm);
         }
     }
 }

@@ -77,9 +77,10 @@ impl Player {
     }
 }
 
-/// A scene on its card in the picker, at the hour it is. Under the pointer its day goes by.
+/// A scene on its card in the picker, at the hour of the slider. Under the pointer its day goes by.
 pub struct Preview {
     pub scene: Box<dyn Scene>,
+    hour: f64,
     ahead: f64,
 }
 
@@ -92,18 +93,26 @@ impl Preview {
         scene.settle(hour);
         // There is a picture from the start: where nothing is to move, it is the only one.
         scene.tick(hour, 0.);
-        Preview { scene, ahead: 0. }
+        Preview { scene, hour, ahead: 0. }
     }
 
     pub fn step(&mut self, hour: f64, dt: f64, pointed: bool) {
-        if pointed {
-            self.ahead += dt * 2.;
-        } else if self.ahead > 0. {
-            self.ahead = 0.;
-            self.scene.settle(hour);
+        let back = !pointed && self.ahead > 0.;
+        self.ahead = if pointed { self.ahead + dt * 2. } else { 0. };
+        // Back from its day, or put at another hour.
+        if back || hour != self.hour {
+            self.hour = hour;
+            self.scene.settle(hour % 24.);
         }
         self.scene.tick((hour + self.ahead) % 24., dt);
     }
+}
+
+/// An hour as people read it: 19.5 is 19:30.
+pub fn clock(hour: f64) -> String {
+    // A sum of floats can end just under its minute.
+    let minutes = (hour * 60. + 1e-6) as i32;
+    format!("{}:{:02}", minutes / 60 % 24, minutes % 60)
 }
 
 /// The scene kept under this name; the first, if there is none.
@@ -153,6 +162,22 @@ mod tests {
             assert_eq!(card.ahead, 0.);
             assert!(card.scene.canvas().pixels.iter().all(|p| p >> 24 == 255), "a hole in {}", kind.id);
         }
+    }
+
+    #[test]
+    fn a_card_shows_the_hour_it_is_put_at() {
+        for kind in &SCENES {
+            let mut card = Preview::new(kind, 3.);
+            card.step(24., 0., false);
+            assert!(card.scene.canvas().pixels == Preview::new(kind, 0.).scene.canvas().pixels, "{} at 24:00", kind.id);
+            card.step(12.5, 0., false);
+            assert!(card.scene.canvas().pixels == Preview::new(kind, 12.5).scene.canvas().pixels, "{} at noon", kind.id);
+        }
+    }
+
+    #[test]
+    fn the_clock_reads_as_people_do() {
+        assert_eq!([0., 9.05, 19.5, 24.].map(clock), ["0:00", "9:03", "19:30", "0:00"]);
     }
 
     #[test]

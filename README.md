@@ -21,6 +21,7 @@ It uses no network, and stops while windows cover it. It runs on macOS 13 or lat
 
 The icon in the menu bar, or by the clock on Windows, opens the window to choose a scene in. Its
 menu also pauses it, starts it at login, or quits. Under the pointer, a card goes through its day.
+The slider puts all the cards at any hour, and leaves the desktop on yours.
 
 ## Build
 

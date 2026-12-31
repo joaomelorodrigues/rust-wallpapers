@@ -1,7 +1,7 @@
 //! The window to choose a scene in: groups at the side, and a card for each scene, alive.
 
 use super::{App, Plate};
-use crate::scenes::{Preview, CARD, FRAME, GROUPS, SCENES};
+use crate::scenes::{clock, Preview, CARD, FRAME, GROUPS, SCENES};
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, sel, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::*;
@@ -63,6 +63,10 @@ pub struct Picker {
     list: Retained<Flipped>,
     lit: Retained<NSView>,
     title: Retained<NSTextField>,
+    /// The hour on the cards, for whoever wants to see a scene at another: now, each time it opens.
+    hour: f64,
+    slider: Retained<NSSlider>,
+    time: Retained<NSTextField>,
     /// Still pictures are drawn once each time it opens.
     fresh: bool,
 }
@@ -135,6 +139,18 @@ impl Picker {
         let title = label(GROUPS[0], &bold, &NSColor::labelColor(), rect(SIDE + EDGE - 2., 26., 400., 30.), mtm);
         root.addSubview(&title);
 
+        // SAFETY: `hour:` is a method of the app, which lives as long as the program.
+        let slider = unsafe { NSSlider::sliderWithValue_minValue_maxValue_target_action(0., 0., 24., Some(app), Some(sel!(hour:)), mtm) };
+        slider.setControlSize(NSControlSize::Small);
+        slider.setFrame(rect(width - EDGE - 180., 32., 180., 20.));
+        slider.setAccessibilityLabel(Some(ns_string!("Hour of the day")));
+        root.addSubview(&slider);
+        // SAFETY: a constant of the system.
+        let digits = NSFont::monospacedDigitSystemFontOfSize_weight(12., unsafe { NSFontWeightRegular });
+        let time = label("", &digits, &NSColor::secondaryLabelColor(), rect(width - EDGE - 234., 34., 44., 16.), mtm);
+        time.setAlignment(NSTextAlignment::Right);
+        root.addSubview(&time);
+
         let list = flipped(rect(0., 0., width - SIDE, list_height(rows)), mtm);
         let scroll = NSScrollView::initWithFrame(NSScrollView::alloc(mtm), rect(SIDE, TOP - ROOM, width - SIDE, height - TOP + ROOM));
         scroll.setHasVerticalScroller(true);
@@ -173,16 +189,26 @@ impl Picker {
             Card { view, picture, tick, button, plate, preview }
         });
         let cards = cards.collect();
-        let mut picker = Picker { window, cards, groups, list, lit, title, fresh: true };
+        let mut picker = Picker { window, cards, groups, list, lit, title, hour: 0., slider, time, fresh: true };
         picker.show_group(0);
         picker
     }
 
-    pub fn open(&mut self, scene: &str) {
-        self.fresh = true;
+    pub fn open(&mut self, scene: &str, hour: f64) {
+        self.slider.setDoubleValue(hour);
+        self.show_hour(hour);
         self.mark(scene);
         NSApplication::sharedApplication(self.window.mtm()).activate();
         self.window.makeKeyAndOrderFront(None);
+    }
+
+    /// Puts every card at this hour.
+    pub fn show_hour(&mut self, hour: f64) {
+        self.fresh = true;
+        self.hour = hour;
+        let time = NSString::from_str(&clock(hour));
+        self.time.setStringValue(&time);
+        self.slider.setAccessibilityValueDescription(Some(&time));
     }
 
     /// Only the scenes of one group, from the first place on.
@@ -225,16 +251,16 @@ impl Picker {
         }
     }
 
-    pub fn draw(&mut self, calm: bool, hour: f64) {
+    pub fn draw(&mut self, calm: bool) {
         if !self.window.occlusionState().contains(NSWindowOcclusionState::Visible) || (calm && !self.fresh) {
             return;
         }
-        self.fresh = false;
+        let fresh = std::mem::take(&mut self.fresh);
         let pointer = self.window.mouseLocationOutsideOfEventStream();
-        for card in self.cards.iter_mut().filter(|card| !NSIsEmptyRect(card.view.visibleRect())) {
+        for card in self.cards.iter_mut().filter(|card| fresh || !NSIsEmptyRect(card.view.visibleRect())) {
             let at = card.view.convertPoint_fromView(pointer, None);
             let pointed = !calm && NSPointInRect(at, card.view.visibleRect());
-            card.preview.step(hour, if calm { 0. } else { FRAME }, pointed);
+            card.preview.step(self.hour, if calm { 0. } else { FRAME }, pointed);
             card.plate.show(card.preview.scene.canvas());
         }
     }
