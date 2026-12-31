@@ -1,7 +1,7 @@
 // Checks scenes.wasm, after build.sh: node website/test.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { SCENES } from "./scenes.js";
+import { KINDS } from "./scenes.js";
 
 const { instance } = await WebAssembly.instantiate(await readFile(new URL("scenes.wasm", import.meta.url)));
 const { memory, open, settle, tick, close } = instance.exports;
@@ -13,7 +13,7 @@ const frame = (scene, [w, h], hour, dt) => {
 };
 const SIZES = [[494, 320], [256, 160], [200, 400]];
 
-SCENES.forEach(({ id }, kind) => {
+KINDS.forEach((id, kind) => {
   for (const size of SIZES) {
     const scene = open(kind, ...size);
     const light = {};
@@ -36,7 +36,7 @@ assert.equal(sum, 516115157);
 close(valley);
 
 // What is closed gives its memory back.
-const round = () => SCENES.forEach((_, kind) => {
+const round = () => KINDS.forEach((_, kind) => {
   const scene = open(kind, 494, 320);
   tick(scene, 20, 0);
   close(scene);
@@ -46,4 +46,14 @@ const before = memory.buffer.byteLength;
 for (let i = 0; i < 100; i++) round();
 assert.equal(memory.buffer.byteLength, before, "memory grows as scenes open and close");
 
-console.log(`${SCENES.length} scenes are fine`);
+// The code that create.html shows is in the scene that people get.
+const starter = await readFile(new URL("../examples/new/starter.rs", import.meta.url), "utf8");
+const page = await readFile(new URL("create.html", import.meta.url), "utf8");
+const shown = [...page.matchAll(/<pre class="rust"[^>]*><code>(.*?)<\/code>/gs)].flatMap((part) => part[1].split("\n"));
+assert(shown.length > 10);
+for (const line of shown) {
+  const code = line.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").trim();
+  assert(starter.includes(code), `create.html shows what is not in starter.rs: ${code}`);
+}
+
+console.log(`${KINDS.length} scenes are fine`);

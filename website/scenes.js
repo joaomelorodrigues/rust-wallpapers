@@ -1,6 +1,6 @@
 // The scenes of the app, live on canvases: the same Rust, through WebAssembly.
 
-/** In the order that `open` in engine/src/lib.rs knows them by. */
+/** Those of the app that are on the website. */
 export const SCENES = [
   { id: "valley", name: "Valley", group: "Slow Life", line: "Someone's whole day by a lake" },
   { id: "plain", name: "Monado Plain", group: "Games", line: "A red sword in the wind" },
@@ -10,6 +10,9 @@ export const SCENES = [
   { id: "city", name: "City", group: "Cities", line: "The clock tells the time" },
   { id: "hill", name: "Wolf Hill", group: "Landscapes", line: "A wolf under a big moon" },
 ];
+
+/** In the order that `open` in engine/src/lib.rs knows them by: after the others, the one that new scenes start from. */
+export const KINDS = [...SCENES.map(({ id }) => id), "starter"];
 
 /** Milliseconds, fifteen times a second. */
 const FRAME = 1000 / 15;
@@ -73,7 +76,7 @@ function loop(time) {
 }
 
 function kindOf(id) {
-  const kind = SCENES.findIndex((scene) => scene.id === id);
+  const kind = KINDS.indexOf(id);
   if (kind < 0) throw new Error(`No scene is called ${id}`);
   return kind;
 }

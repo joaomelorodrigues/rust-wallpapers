@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your own: Rust Wallpapers</title>
+  <meta name="description" content="How to draw a live pixel-art wallpaper of your own: start from a scene that already works, change it, and share it.">
+  <meta name="theme-color" content="#0c1124">
+  <meta property="og:title" content="Create your own wallpaper">
+  <meta property="og:description" content="Start from a scene that already works, change it, and share it.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="scenes.js">
+  <script type="module" src="create.js"></script>
+</head>
+<body class="home">
+  <svg width="0" height="0" aria-hidden="true" class="sprite">
+    <symbol id="i-ask" viewBox="0 0 12 12"><path d="M1 1h10v1h-10zM0 2h12v2h-12zM0 4h2v2h-2zM4 4h1v2h-1zM7 4h1v2h-1zM10 4h2v2h-2zM0 6h12v2h-12zM1 8h10v1h-10zM2 9h3v1h-3zM2 10h2v1h-2z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 12 12"><path d="M3 2h1v1h-1zM8 2h1v1h-1zM2 3h2v1h-2zM8 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM0 5h2v2h-2zM10 5h2v2h-2zM1 7h2v1h-2zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h1v1h-1zM8 9h1v1h-1z"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to the page</a>
+
+  <header class="top">
+    <a class="name" href="index.html"><img src="icon.png" alt="" width="40" height="40"><span>Rust Wallpapers</span> <small>v0.2.0</small></a>
+    <nav aria-label="Main">
+      <a href="faq.html"><svg class="glyph" aria-hidden="true"><use href="#i-ask"/></svg>FAQs</a>
+      <a class="button" href="https://github.com/joaomelorodrigues/rust-wallpapers"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="column first">
+      <h1>Create your own.</h1>
+      <p class="lead">A wallpaper is one file of code that draws itself. You start from one that already works, this lighthouse, and change it until it is yours.</p>
+      <div class="try">
+        <canvas id="starter" role="img" aria-label="A lighthouse by the sea, the scene that you start from, live"></canvas>
+        <div class="hour">
+          <b id="hour">19:30</b>
+          <input id="day" type="range" min="0" max="24" step="0.25" value="19.5" autocomplete="off" aria-label="Hour of the day" aria-valuetext="19:30">
+        </div>
+      </div>
+    </section>
+
+    <section class="column" aria-labelledby="steps">
+      <h2 id="steps">Four steps.</h2>
+      <ol class="steps">
+        <li>
+          <h3>Start</h3>
+          <p>Install <a href="https://rustup.rs/">Rust</a>, <a href="https://github.com/joaomelorodrigues/rust-wallpapers/fork">fork the project</a> on GitHub, and give your scene a name. The last command makes it, and puts it in the app.</p>
+          <pre tabindex="0" role="region" aria-label="Commands to start"><code>git clone https://github.com/YOUR-NAME/rust-wallpapers
+cd rust-wallpapers
+cargo run --example new "Foggy Harbour"</code></pre>
+        </li>
+        <li>
+          <h3>Look</h3>
+          <p>Run the app, open its window from the icon in the menu bar, or by the clock on Windows, choose your scene, and see it at any hour with the slider.</p>
+          <pre tabindex="0" role="region" aria-label="Command to run the app"><code>cargo run --release</code></pre>
+        </li>
+        <li>
+          <h3>Change</h3>
+          <p>Open <code>src/foggy_harbour.rs</code>, change something, and run it again. Begin with the colours: they alone make another place.</p>
+        </li>
+        <li>
+          <h3>Share</h3>
+          <p>Check it on every shape of screen, and open a pull request. If it fits, it goes into the app for everybody.</p>
+          <pre tabindex="0" role="region" aria-label="Command to check it"><code>cargo test --release</code></pre>
+        </li>
+      </ol>
+    </section>
+
+    <section class="column" aria-labelledby="parts">
+      <h2 id="parts">What you&nbsp;change.</h2>
+      <p class="lead">This is the lighthouse itself, a few lines of it.</p>
+      <div class="parts">
+        <article>
+          <h3>The colours of an hour</h3>
+          <p>You choose them for a few hours. In between, they mix by themselves.</p>
+          <pre class="rust" tabindex="0" role="region" aria-label="Code of the colours"><code>// The sky in five colours, from the top to the horizon.
+sky: [0x080c26, 0x101a42, 0x1c2e5e, 0x2c4678, 0x3e5e8e],
+// The colour of what is farthest, and of what is nearest.
+far: 0x34507e, near: 0x0a1230,</code></pre>
+        </article>
+        <article>
+          <h3>What stands still</h3>
+          <p>Hills, houses, trees. It is painted once, for each shape of screen.</p>
+          <pre class="rust" tabindex="0" role="region" aria-label="Code of the hills"><code>// Hills far off, lower to the right. `noise` makes them uneven.
+let hills = |x: f64| noise(x / 40., 1.) * smooth(0.7, 0.1, x / wide);
+// `land` fills from there down.
+stage.land(|x| floor * (0.66 - hills(x) * 0.09), HILLS);</code></pre>
+        </article>
+        <article>
+          <h3>Small things</h3>
+          <p>Drawn as text: each # is a pixel.</p>
+          <pre class="rust" tabindex="0" role="region" aria-label="Code of the boat"><code>const BOAT: [&amp;str; 9] = [
+    "....#......",
+    "....##.....",
+    "...###.....",
+    "...####....",
+    "..#####....",
+    ".######....",
+    "....#......",
+    "##########.",
+    ".########..",
+];</code></pre>
+        </article>
+        <article>
+          <h3>What moves</h3>
+          <p>It is drawn fifteen times a second, and <code>now</code> counts the seconds.</p>
+          <pre class="rust" tabindex="0" role="region" aria-label="Code that moves the boat"><code>// A boat goes by.
+let sail = (now * 2.5 + wide * 0.2) % (wide + 40.) - 20.;
+let bob = (now * 1.3).sin() * 0.8;
+self.stage.draw(&amp;BOAT, sail, floor * 0.93 + bob, WHITE);</code></pre>
+        </article>
+      </div>
+      <p class="note">It has to be your own work, drawn by code, calm, and shared under the MIT licence. The guide has the rest.</p>
+    </section>
+
+    <section class="closing">
+      <h2>No code? Send the&nbsp;idea.</h2>
+      <p>Tell us the place and what happens in it. Somebody may draw it.</p>
+      <div class="buttons">
+        <a class="button main" href="https://github.com/joaomelorodrigues/rust-wallpapers/blob/main/CONTRIBUTING.md"><svg class="glyph" aria-hidden="true"><use href="#i-code"/></svg>Read the guide</a>
+        <a class="button" href="https://github.com/joaomelorodrigues/rust-wallpapers/issues/new?template=scene.yml">Send an idea</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <nav aria-label="Footer">
+      <a href="https://github.com/joaomelorodrigues/rust-wallpapers">GitHub</a>
+      <a href="faq.html">FAQs</a>
+      <a href="https://github.com/joaomelorodrigues/rust-wallpapers/blob/main/LICENSE">MIT licence</a>
+    </nav>
+    <p>Made by João Melo Rodrigues</p>
+    <p>An independent project, not affiliated with the Rust Foundation.</p>
+  </footer>
+</body>
+</html>

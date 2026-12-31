@@ -195,9 +195,26 @@ h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: 1.04; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 40px; margin-top: 44px; color: var(--soft); }
 .facts b { color: var(--ink); font-weight: 650; }
 
-.closing { display: grid; justify-items: center; gap: 24px; margin-top: 136px; padding-inline: var(--edge); }
+.closing { display: grid; justify-items: center; gap: 24px; text-align: center; margin-top: 136px; padding-inline: var(--edge); }
 .closing p { color: var(--soft); font-size: 16px; }
 .home footer { margin-top: 56px; }
+
+/* How to make one. */
+
+.first { margin-top: 0; padding-top: 148px; }
+.first h1 { text-align: center; }
+.try { overflow: hidden; margin-top: 44px; border: 1px solid var(--line); border-radius: 24px; background: #2c2450; }
+.try canvas { width: 100%; height: min(56vh, 520px); }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 40px; margin: 48px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { min-width: 0; counter-increment: step; }
+.steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 12px; border-radius: 10px; background: #fff; color: #14182b; font-size: 17px; letter-spacing: 0; }
+.steps h3, .parts h3 { font-size: 24px; letter-spacing: -.025em; }
+.steps p, .parts p { margin-top: 10px; color: var(--soft); text-wrap: pretty; }
+.steps a { color: var(--ink); text-underline-offset: 3px; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 40px; margin-top: 48px; }
+.parts article { min-width: 0; }
+.home pre { padding: 18px 20px; font-size: 14px; }
+.closing .buttons { justify-content: center; margin-top: 8px; }
 
 /* The questions. */
 
@@ -206,8 +223,8 @@ h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: 1.04; }
 .faq h2 { margin-top: 48px; font-size: 24px; line-height: 1.25; letter-spacing: -.025em; text-align: left; }
 .faq p { margin-top: 10px; color: var(--soft); font-size: 19px; line-height: 1.55; text-wrap: pretty; }
 .faq p a:not(.button) { color: var(--ink); text-underline-offset: 3px; }
-.faq pre { overflow-x: auto; margin: 18px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--card); font-size: 15px; line-height: 1.7; }
-.faq code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
+pre { overflow-x: auto; margin: 18px 0 0; padding: 22px 24px; border-radius: 18px; background: var(--card); font-size: 15px; line-height: 1.7; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
 .faq .back { margin-top: 64px; }
 .faq .button { color: var(--ink); font-size: 18px; }
 
@@ -254,6 +271,9 @@ h1 { font-size: clamp(44px, 5.4vw, 76px); line-height: 1.04; }
   .hours { height: 300px; margin-top: 36px; }
   .hours b { left: 6px; top: 8px; padding: 4px 7px; font-size: 13px; }
   .facts { grid-template-columns: 1fr; gap: 16px; }
+  .first { padding-top: 104px; }
+  .steps, .parts { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 36px; }
+  .home pre { font-size: 13px; }
   .closing { margin-top: 96px; }
 }
 

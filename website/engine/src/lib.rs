@@ -16,12 +16,14 @@ mod lake;
 mod plain;
 #[path = "../../../src/stage.rs"]
 mod stage;
+#[path = "../../../examples/new/starter.rs"]
+mod starter;
 #[path = "../../../src/valley.rs"]
 mod valley;
 
 use art::Scene;
 
-/// A scene by its place in `SCENES` of scenes.js, which gives it back with `close`.
+/// A scene by its place in `KINDS` of scenes.js, which gives it back with `close`.
 #[no_mangle]
 pub extern "C" fn open(kind: u32, width: i32, height: i32) -> *mut Box<dyn Scene> {
     let scene: Box<dyn Scene> = match kind {
@@ -31,7 +33,8 @@ pub extern "C" fn open(kind: u32, width: i32, height: i32) -> *mut Box<dyn Scene
         3 => Box::new(lake::Lake::new(width, height)),
         4 => Box::new(dunes::Dunes::new(width, height)),
         5 => Box::new(city::City::new(width, height)),
-        _ => Box::new(hill::Hill::new(width, height)),
+        6 => Box::new(hill::Hill::new(width, height)),
+        _ => Box::new(starter::Starter::new(width, height)),
     };
     Box::into_raw(Box::new(scene))
 }

@@ -31,6 +31,11 @@ menu also pauses it, starts it at login, or quits. Under the pointer, a card goe
 The slider puts all the cards at any hour, and leaves the desktop on yours. The search finds a scene
 by its name, its group or the game it comes from.
 
+## Create your own
+
+`cargo run --example new "Foggy Harbour"` makes a scene that already works, for you to change.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how, and how to share it, or an idea for one.
+
 ## Build
 
 Needs Rust, through rustup.

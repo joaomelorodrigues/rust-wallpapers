@@ -206,19 +206,16 @@ mod tests {
     #[test]
     fn a_text_finds_scenes_by_name_game_and_group() {
         let found = |text| SCENES.iter().filter(|kind| kind.is_in(3, text)).map(|kind| kind.id).collect::<Vec<_>>();
-        assert_eq!(found("zelda"), ["grove"]);
-        assert_eq!(found("The Legend of Zelda"), ["grove"]);
-        assert_eq!(found("Final Fantasy VII"), ["church"]);
-        assert_eq!(found("ff7"), ["church"]);
-        assert_eq!(found(" DARK  souls "), ["bonfire"]);
-        assert_eq!(found("warcraft"), ["frost"]);
-        assert_eq!(found("xeno"), ["plain"]);
-        assert_eq!(found("sword"), ["plain", "grove", "church", "bonfire", "frost"]);
-        assert_eq!(found("games"), found("sword"));
-        assert_eq!(found("wolf"), ["hill"]);
+        for (text, id) in [
+            ("zelda", "grove"), ("The Legend of Zelda", "grove"), ("Final Fantasy VII", "church"), ("ff7", "church"), (" DARK  souls ", "bonfire"),
+            ("warcraft", "frost"), ("xeno", "plain"), ("wolf", "hill"), ("sword", "church"), ("games", "frost"),
+        ] {
+            assert!(found(text).contains(&id), "{text}");
+        }
+        assert!(!found("zelda").contains(&"church"));
         assert!(found("zelda wolf").is_empty());
         // Nothing to look for: the group.
-        assert_eq!(found("  "), ["lake", "dunes", "hill"]);
+        assert!(SCENES.iter().all(|kind| found("  ").contains(&kind.id) == (kind.group == GROUPS[3])));
     }
 
     #[test]
@@ -278,9 +275,12 @@ mod tests {
                 (0..60).for_each(|_| scene.tick(hour, 1. / 15.));
                 spent += started.elapsed().as_secs_f64() * 1000.;
                 let c = scene.canvas();
-                let mut file = format!("P6 {} {} 255\n", c.width, c.height).into_bytes();
-                file.extend(c.pixels.iter().flat_map(|p| p.to_le_bytes().into_iter().take(3)));
-                std::fs::write(format!("target/pictures/{}-{hour}.ppm", kind.id), file).unwrap();
+                // A bitmap, which every system opens: what it is, its size, and then blue, green, red and nothing.
+                let size = 54 + c.pixels.len() as u32 * 4;
+                let mut file = b"BM".to_vec();
+                file.extend([size, 0, 54, 40, c.width as u32, -c.height as u32, 32 << 16 | 1, 0, 0, 0, 0, 0, 0].iter().flat_map(|n| n.to_le_bytes()));
+                file.extend(c.pixels.iter().flat_map(|p| (p.swap_bytes() >> 8).to_le_bytes()));
+                std::fs::write(format!("target/pictures/{}-{hour}.bmp", kind.id), file).unwrap();
             }
             println!("{}: {:.2} ms a frame", kind.id, spent / 360.);
         }

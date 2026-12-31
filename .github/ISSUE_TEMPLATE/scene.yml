@@ -1,0 +1,23 @@
+name: An idea for a scene
+description: No code needed. Tell us the place, and what happens in it.
+title: "Scene: "
+body:
+  - type: textarea
+    id: place
+    attributes:
+      label: The place
+      description: What is there, what is far off, and what is in the middle?
+    validations:
+      required: true
+  - type: textarea
+    id: day
+    attributes:
+      label: Its day
+      description: What changes from morning to night? What moves, and what glows in the dark?
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Links to look at, or the game it comes from. Only add pictures that you made yourself.
