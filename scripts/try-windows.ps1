@@ -1,4 +1,4 @@
-# Runs an installed Pixel Valley as a person would, on a desktop nobody minds, and takes pictures of
+# Runs an installed Rust Wallpapers as a person would, on a desktop nobody minds, and takes pictures of
 # it: the picker opens the first time, a click on a card changes the scene, and it stays light.
 param([string]$Program, [string]$Pictures)
 $ErrorActionPreference = 'Stop'
@@ -74,9 +74,9 @@ $before = Colours (Picture 'before')
 $app = Start-Process $Program -PassThru
 Start-Sleep 6
 Picture 'picker' | Out-Null
-$picker = [Win]::Find('PixelValleyPicker')
+$picker = [Win]::Find('RustWallpapersPicker')
 if ($picker -eq [IntPtr]::Zero) { throw 'the picker did not open the first time' }
-$list = [Win]::Child($picker, 'PixelValleyCards', '')
+$list = [Win]::Child($picker, 'RustWallpapersCards', '')
 $last = [Win]::Child($picker, 'Button', 'Wolf Hill')
 $high = [Win]::Top($last)
 [Win]::SendMessage($list, 0x20A, [IntPtr](-120 * 20 * 65536), [IntPtr]::Zero) | Out-Null
@@ -93,12 +93,12 @@ foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Grove') {
   if ($button -eq [IntPtr]::Zero) { throw "no card for $card" }
   [Win]::SendMessage($button, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
   Start-Sleep 2
-  "kept: " + (Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene
+  "kept: " + (Get-ItemProperty 'HKCU:\Software\Rust Wallpapers').scene
 }
-if ((Get-ItemProperty 'HKCU:\Software\Pixel Valley').scene -ne 'grove') { throw 'a click on a card did not change the scene' }
+if ((Get-ItemProperty 'HKCU:\Software\Rust Wallpapers').scene -ne 'grove') { throw 'a click on a card did not change the scene' }
 [Win]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 2
-if ([Win]::Find('PixelValleyPicker') -ne [IntPtr]::Zero) { throw 'the picker did not close' }
+if ([Win]::Find('RustWallpapersPicker') -ne [IntPtr]::Zero) { throw 'the picker did not close' }
 $desktop = Picture 'desktop'
 $after = Colours $desktop
 Start-Sleep 3
@@ -115,11 +115,11 @@ $start = $app.TotalProcessorTime; Start-Sleep 15; $app.Refresh()
 # Opened again, it only shows the picker.
 Start-Process $Program -Wait
 Start-Sleep 2
-if ([Win]::Find('PixelValleyPicker') -eq [IntPtr]::Zero) { throw 'the picker did not open again' }
-if (@(Get-Process 'Pixel Valley').Count -ne 1) { throw 'it runs twice' }
+if ([Win]::Find('RustWallpapersPicker') -eq [IntPtr]::Zero) { throw 'the picker did not open again' }
+if (@(Get-Process 'Rust Wallpapers').Count -ne 1) { throw 'it runs twice' }
 
 # The desktop starts again, and it comes back to it.
-[Win]::PostMessage([Win]::Find('PixelValleyPicker'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+[Win]::PostMessage([Win]::Find('RustWallpapersPicker'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Stop-Process -Name explorer -Force; Start-Sleep 10
 if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3

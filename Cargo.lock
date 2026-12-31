@@ -256,22 +256,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pixel-valley"
-version = "0.2.0"
-dependencies = [
- "objc2",
- "objc2-app-kit",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation",
- "objc2-io-surface",
- "objc2-quartz-core",
- "objc2-service-management",
- "windows-sys",
- "winresource",
-]
-
-[[package]]
 name = "proc-macro2"
 version = "1.0.113"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -287,6 +271,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "rust-wallpapers"
+version = "0.2.0"
+dependencies = [
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation",
+ "objc2-io-surface",
+ "objc2-quartz-core",
+ "objc2-service-management",
+ "windows-sys",
+ "winresource",
 ]
 
 [[package]]

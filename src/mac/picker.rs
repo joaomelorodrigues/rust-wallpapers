@@ -98,7 +98,7 @@ impl Picker {
             window.setReleasedWhenClosed(false);
             window
         };
-        window.setTitle(ns_string!("Pixel Valley"));
+        window.setTitle(ns_string!("Rust Wallpapers"));
         window.setTitlebarAppearsTransparent(true);
         window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
         window.setMovableByWindowBackground(true);

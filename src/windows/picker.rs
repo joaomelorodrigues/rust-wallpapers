@@ -16,9 +16,9 @@ use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForSystem};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_LBUTTON};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-pub const CLASS: PCWSTR = w!("PixelValleyPicker");
+pub const CLASS: PCWSTR = w!("RustWallpapersPicker");
 /// The part of it that has the cards, and goes up and down.
-pub const LIST: PCWSTR = w!("PixelValleyCards");
+pub const LIST: PCWSTR = w!("RustWallpapersCards");
 
 // Numbers of the buttons.
 const GROUP: usize = 100;
@@ -157,7 +157,7 @@ fn make() {
         AdjustWindowRectExForDpi(&mut size, style, 0, 0, dpi);
         let (w, h) = (size.right - size.left, size.bottom - size.top);
         let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
-        let window = CreateWindowExW(0, CLASS, w!("Pixel Valley"), style, x.max(0), y.max(0), w, h, null_mut(), null_mut(), program, null());
+        let window = CreateWindowExW(0, CLASS, w!("Rust Wallpapers"), style, x.max(0), y.max(0), w, h, null_mut(), null_mut(), program, null());
         if window.is_null() {
             return;
         }

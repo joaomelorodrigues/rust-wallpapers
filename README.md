@@ -1,7 +1,8 @@
-# Pixel Valley
+# Rust Wallpapers
 
-Pixel-art scenes behind your desktop icons, on your own clock: the sun crosses the sky, the lamps
-come on, the stars come out.
+Live pixel-art wallpapers for Mac and Windows, made in [Rust](https://www.rust-lang.org/). They move
+behind your desktop icons, on your own clock: the sun crosses the sky, the lamps come on, the stars
+come out.
 
 - **Valley**: someone goes through their day in it.
 - **Sword Plain**: a red sword in the grass, whose lines light up at night. A fan's homage to
@@ -14,8 +15,9 @@ come on, the stars come out.
 - **City**: a clock tower that tells the time, and windows that go dark as people go to bed.
 - **Wolf Hill**: a wolf that howls under a very big moon.
 
-It is drawn as it runs, fifteen times a second, with no images, video or browser. It uses no
-network, and stops while windows cover it. It runs on macOS 13 or later, and on Windows 10 and 11.
+Every pixel is drawn as it runs, in Rust, fifteen times a second, with no images, video or browser.
+It uses no network, and stops while windows cover it. It runs on macOS 13 or later, and on Windows
+10 and 11.
 
 The icon in the menu bar, or by the clock on Windows, opens the window to choose a scene in. Its
 menu also pauses it, starts it at login, or quits. Under the pointer, a card goes through its day.
@@ -38,4 +40,4 @@ with Inno Setup. GitHub does both at every push, and keeps the installer with th
 - `cargo test --release pictures -- --ignored` draws them all at six hours, in `target/pictures`.
 - `src/mac` and `src/windows` put them behind the icons, on every screen, and have the window.
 
-MIT licence.
+MIT licence. An independent project, not affiliated with the Rust Foundation.

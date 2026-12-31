@@ -1,9 +1,10 @@
 [package]
-name = "pixel-valley"
+name = "rust-wallpapers"
 version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "A pixel-art valley behind your desktop icons, on your own clock"
+description = "Live pixel-art wallpapers for Mac and Windows, on your own clock"
+repository = "https://github.com/joaomelorodrigues/rust-wallpapers"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

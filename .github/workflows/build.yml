@@ -52,7 +52,7 @@ jobs:
         run: |
           $setup = Get-ChildItem dist\*.exe | Select-Object -First 1
           Start-Process $setup.FullName '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
-          scripts\try-windows.ps1 "$env:LOCALAPPDATA\Programs\Pixel Valley\Pixel Valley.exe" pictures
+          scripts\try-windows.ps1 "$env:LOCALAPPDATA\Programs\Rust Wallpapers\Rust Wallpapers.exe" pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with:

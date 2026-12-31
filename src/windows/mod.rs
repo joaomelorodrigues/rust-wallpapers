@@ -31,7 +31,7 @@ const PAUSE: usize = 2;
 const LOGIN: usize = 3;
 const QUIT: usize = 4;
 
-const SETTINGS: PCWSTR = w!("Software\\Pixel Valley");
+const SETTINGS: PCWSTR = w!("Software\\Rust Wallpapers");
 const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 
 struct Screen {
@@ -144,7 +144,7 @@ fn cover() {
                 let mut at = POINT { x: area.left, y: area.top };
                 ScreenToClient(parent, &mut at);
                 let window = CreateWindowExW(
-                    WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE, w!("PixelValleyScene"), w!("Pixel Valley"), WS_CHILD,
+                    WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE, w!("RustWallpapersScene"), w!("Rust Wallpapers"), WS_CHILD,
                     at.x, at.y, width, height, parent, null_mut(), GetModuleHandleW(null()), null(),
                 );
                 if window.is_null() {
@@ -288,7 +288,7 @@ fn tray(window: HWND, message: NOTIFY_ICON_MESSAGE) {
         icon.uCallbackMessage = TRAY;
         let (w, h) = (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON));
         icon.hIcon = LoadImageW(GetModuleHandleW(null()), 1 as PCWSTR, IMAGE_ICON, w, h, LR_SHARED) as HICON;
-        for (to, from) in icon.szTip.iter_mut().zip(wide("Pixel Valley")) {
+        for (to, from) in icon.szTip.iter_mut().zip(wide("Rust Wallpapers")) {
             *to = from;
         }
         Shell_NotifyIconW(message, &icon);
@@ -296,7 +296,7 @@ fn tray(window: HWND, message: NOTIFY_ICON_MESSAGE) {
 }
 
 fn menu(window: HWND) {
-    let starts = read(RUN, w!("Pixel Valley")).is_some();
+    let starts = read(RUN, w!("Rust Wallpapers")).is_some();
     let paused = STATE.with_borrow(|state| state.paused);
     // SAFETY: plain calls; the menu is this function's, and texts live until they are copied.
     let picked = unsafe {
@@ -309,7 +309,7 @@ fn menu(window: HWND) {
         add(PAUSE, "Pause", paused);
         add(LOGIN, "Start at Login", starts);
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
-        add(QUIT, "Quit Pixel Valley", false);
+        add(QUIT, "Quit Rust Wallpapers", false);
         let mut at: POINT = zeroed();
         GetCursorPos(&mut at);
         // Without this the menu stays when a click goes elsewhere.
@@ -323,11 +323,11 @@ fn menu(window: HWND) {
         PAUSE => STATE.with_borrow_mut(|state| state.paused = !paused),
         // SAFETY: plain call.
         LOGIN if starts => unsafe {
-            RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, w!("Pixel Valley"));
+            RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, w!("Rust Wallpapers"));
         },
         LOGIN => {
             if let Ok(program) = std::env::current_exe() {
-                write(RUN, w!("Pixel Valley"), &format!("\"{}\"", program.display()));
+                write(RUN, w!("Rust Wallpapers"), &format!("\"{}\"", program.display()));
             }
         }
         // SAFETY: plain call, on the thread of the window.
@@ -375,15 +375,15 @@ unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, l: L
 pub fn run() {
     // SAFETY: plain calls, all on this thread, which is the one that has the windows.
     unsafe {
-        CreateMutexW(null(), 0, w!("PixelValleyIsRunning"));
+        CreateMutexW(null(), 0, w!("RustWallpapersIsRunning"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
             // Opened again while it runs: someone looks for a window.
             AllowSetForegroundWindow(ASFW_ANY);
-            PostMessageW(FindWindowW(w!("PixelValley"), null()), OPEN, 0, 0);
+            PostMessageW(FindWindowW(w!("RustWallpapers"), null()), OPEN, 0, 0);
             return;
         }
         let program = GetModuleHandleW(null());
-        for (name, handler) in [(w!("PixelValley"), on_message as unsafe extern "system" fn(_, _, _, _) -> _), (w!("PixelValleyScene"), DefWindowProcW), (picker::CLASS, picker::on_message), (picker::LIST, picker::on_list_message)] {
+        for (name, handler) in [(w!("RustWallpapers"), on_message as unsafe extern "system" fn(_, _, _, _) -> _), (w!("RustWallpapersScene"), DefWindowProcW), (picker::CLASS, picker::on_message), (picker::LIST, picker::on_list_message)] {
             let mut class: WNDCLASSW = zeroed();
             class.lpfnWndProc = Some(handler);
             class.hInstance = program;
@@ -393,7 +393,7 @@ pub fn run() {
             RegisterClassW(&class);
         }
         // Never shown, but a real window: only those hear that a screen came or went.
-        let window = CreateWindowExW(WS_EX_TOOLWINDOW, w!("PixelValley"), w!("Pixel Valley"), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), program, null());
+        let window = CreateWindowExW(WS_EX_TOOLWINDOW, w!("RustWallpapers"), w!("Rust Wallpapers"), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), program, null());
         tray(window, NIM_ADD);
         cover();
         // The first time, there is a scene to choose.

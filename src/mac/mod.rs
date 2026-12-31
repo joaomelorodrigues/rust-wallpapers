@@ -268,7 +268,7 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
     add("Pause", sel!(pause:), Some(app), false);
     add("Start at Login", sel!(login:), Some(app), starts_at_login());
     menu.addItem(&NSMenuItem::separatorItem(mtm));
-    add("Quit Pixel Valley", sel!(terminate:), None, false);
+    add("Quit Rust Wallpapers", sel!(terminate:), None, false);
 
     let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
     item.setMenu(Some(&menu));
@@ -276,7 +276,7 @@ fn tray(app: &App, mtm: MainThreadMarker) -> Retained<NSStatusItem> {
     if let (Some(button), Some(icon)) = (item.button(mtm), icon) {
         icon.setSize(NSSize::new(18., 18.));
         icon.setTemplate(true);
-        icon.setAccessibilityDescription(Some(ns_string!("Pixel Valley")));
+        icon.setAccessibilityDescription(Some(ns_string!("Rust Wallpapers")));
         button.setImage(Some(&icon));
     }
     item
@@ -288,7 +288,7 @@ fn shortcuts(mtm: MainThreadMarker) -> Retained<NSMenu> {
     // SAFETY: both are methods of whoever gets the key: the window, and NSApplication.
     unsafe {
         menu.addItemWithTitle_action_keyEquivalent(ns_string!("Close"), Some(sel!(performClose:)), ns_string!("w"));
-        menu.addItemWithTitle_action_keyEquivalent(ns_string!("Quit Pixel Valley"), Some(sel!(terminate:)), ns_string!("q"));
+        menu.addItemWithTitle_action_keyEquivalent(ns_string!("Quit Rust Wallpapers"), Some(sel!(terminate:)), ns_string!("q"));
     }
     item.setSubmenu(Some(&menu));
     bar.addItem(&item);
