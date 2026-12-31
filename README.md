@@ -5,11 +5,11 @@ behind your desktop icons, on your own clock: the sun crosses the sky, the lamps
 come out.
 
 - **Valley**: someone goes through their day in it.
-- **Sword Plain**: a red sword in the grass, whose lines light up at night. A fan's homage to
+- **Monado Plain**: a red sword in the grass, whose lines light up at night. A fan's homage to
   Xenoblade Chronicles, drawn from scratch; not made or approved by Nintendo or Monolith Soft.
-- **Sword Grove**: the Master Sword in its forest, with Koroks, fairies and Silent Princesses, and a
-  Blupee at night. A fan's homage to The Legend of Zelda: Breath of the Wild, drawn from scratch; not
-  made or approved by Nintendo.
+- **Master Sword Pedestal**: the Master Sword in its forest, with Koroks, fairies and Silent
+  Princesses, and a Blupee at night. A fan's homage to The Legend of Zelda: Breath of the Wild, drawn
+  from scratch; not made or approved by Nintendo.
 - **Deer Lake**: a deer that grazes above a mountain lake.
 - **Dunes**: a caravan that goes over them.
 - **City**: a clock tower that tells the time, and windows that go dark as people go to bed.

@@ -30,8 +30,8 @@ pub const GROUPS: [&str; 5] = ["All", "Cities", "Games", "Landscapes", "Slow Lif
 
 pub const SCENES: [Kind; 7] = [
     Kind { id: "valley", name: "Valley", group: "Slow Life", line: "Someone's whole day by a lake", make: |w, h| Box::new(Valley::new(w, h)) },
-    Kind { id: "plain", name: "Sword Plain", group: "Games", line: "A red sword in the wind", make: |w, h| Box::new(Plain::new(w, h)) },
-    Kind { id: "grove", name: "Sword Grove", group: "Games", line: "An old sword in a ray of light", make: |w, h| Box::new(Grove::new(w, h)) },
+    Kind { id: "plain", name: "Monado Plain", group: "Games", line: "A red sword in the wind", make: |w, h| Box::new(Plain::new(w, h)) },
+    Kind { id: "grove", name: "Master Sword Pedestal", group: "Games", line: "An old sword in a ray of light", make: |w, h| Box::new(Grove::new(w, h)) },
     Kind { id: "lake", name: "Deer Lake", group: "Landscapes", line: "A deer above the water", make: |w, h| Box::new(Lake::new(w, h)) },
     Kind { id: "dunes", name: "Dunes", group: "Landscapes", line: "A caravan on the sand", make: |w, h| Box::new(Dunes::new(w, h)) },
     Kind { id: "city", name: "City", group: "Cities", line: "The clock tells the time", make: |w, h| Box::new(City::new(w, h)) },

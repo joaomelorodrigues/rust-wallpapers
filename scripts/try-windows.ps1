@@ -95,7 +95,7 @@ $group = [Win]::Child($picker, 'Button', 'Landscapes')
 [Win]::SendMessage($group, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
 Start-Sleep 1
 Picture 'landscapes' | Out-Null
-foreach ($card in 'Dunes', 'Wolf Hill', 'Sword Grove') {
+foreach ($card in 'Dunes', 'Wolf Hill', 'Master Sword Pedestal') {
   $button = [Win]::Child($picker, 'Button', $card)
   if ($button -eq [IntPtr]::Zero) { throw "no card for $card" }
   [Win]::SendMessage($button, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
