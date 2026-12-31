@@ -182,7 +182,7 @@ impl Player {
     }
 
     /// Draws the next frame, and says whether there is one. A `calm` scene only follows the light.
-    pub fn step(&mut self, visible: bool, calm: bool, hour: fn() -> f64) -> bool {
+    pub fn step(&mut self, visible: bool, calm: bool, hour: impl Fn() -> f64) -> bool {
         // Nothing at all while windows cover the screen.
         if !visible {
             self.drawn = None;
@@ -259,7 +259,7 @@ mod tests {
     #[test]
     fn every_scene_fills_every_screen_at_every_hour() {
         for kind in &SCENES {
-            for screen in [(1728., 1117., 2.), (3440., 1440., 1.), (1080., 1920., 1.), (800., 600., 1.5), (640., 200., 1.)] {
+            for screen in [(1728., 1117., 2.), (3440., 1440., 1.), (1080., 1920., 1.), (800., 600., 1.5), (640., 200., 1.), (360., 780., 3.)] {
                 let (mut scene, _) = open(kind, screen.0, screen.1, screen.2);
                 for half in 0..48 {
                     let hour = half as f64 / 2.;

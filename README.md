@@ -75,6 +75,8 @@ with Inno Setup. GitHub does both at every push, and keeps the installer with th
 - `src/stage.rs` and `src/art.rs` are what they are drawn with.
 - `cargo test --release pictures -- --ignored` draws them all at six hours, in `target/pictures`.
 - `src/mac` and `src/windows` put them behind the icons, on every screen, and have the window.
+- `src/android` is a first try on Android, a live wallpaper and its window. `scripts/build-android.sh` builds the
+  `.apk` on a Mac, in `dist/`, and says what it needs.
 - `website/build.sh` builds the scenes for the website in `website`, with `node website/test.mjs` to check them.
 
 MIT licence. An independent project, not affiliated with the Rust Foundation.
