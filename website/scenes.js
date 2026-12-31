@@ -3,6 +3,8 @@
 /** In the order that `open` in engine/src/lib.rs knows them by. */
 export const SCENES = [
   { id: "valley", name: "Valley", group: "Slow Life", line: "Someone's whole day by a lake" },
+  { id: "plain", name: "Sword Plain", group: "Games", line: "A red sword in the wind" },
+  { id: "grove", name: "Sword Grove", group: "Games", line: "An old sword in a ray of light" },
   { id: "lake", name: "Deer Lake", group: "Landscapes", line: "A deer above the water" },
   { id: "dunes", name: "Dunes", group: "Landscapes", line: "A caravan on the sand" },
   { id: "city", name: "City", group: "Cities", line: "The clock tells the time" },

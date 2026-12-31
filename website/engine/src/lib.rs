@@ -1,17 +1,19 @@
 //! The scenes of the app as they are, for the page to draw on its canvases.
 
-// Some of it only serves scenes that are not here.
-#[allow(dead_code)]
 #[path = "../../../src/art.rs"]
 mod art;
 #[path = "../../../src/city.rs"]
 mod city;
 #[path = "../../../src/dunes.rs"]
 mod dunes;
+#[path = "../../../src/grove.rs"]
+mod grove;
 #[path = "../../../src/hill.rs"]
 mod hill;
 #[path = "../../../src/lake.rs"]
 mod lake;
+#[path = "../../../src/plain.rs"]
+mod plain;
 #[path = "../../../src/stage.rs"]
 mod stage;
 #[path = "../../../src/valley.rs"]
@@ -24,9 +26,11 @@ use art::Scene;
 pub extern "C" fn open(kind: u32, width: i32, height: i32) -> *mut Box<dyn Scene> {
     let scene: Box<dyn Scene> = match kind {
         0 => Box::new(valley::Valley::new(width, height)),
-        1 => Box::new(lake::Lake::new(width, height)),
-        2 => Box::new(dunes::Dunes::new(width, height)),
-        3 => Box::new(city::City::new(width, height)),
+        1 => Box::new(plain::Plain::new(width, height)),
+        2 => Box::new(grove::Grove::new(width, height)),
+        3 => Box::new(lake::Lake::new(width, height)),
+        4 => Box::new(dunes::Dunes::new(width, height)),
+        5 => Box::new(city::City::new(width, height)),
         _ => Box::new(hill::Hill::new(width, height)),
     };
     Box::into_raw(Box::new(scene))

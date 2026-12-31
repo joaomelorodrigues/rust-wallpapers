@@ -31,7 +31,7 @@
     <h1>Good questions.</h1>
 
     <h2>What is it?</h2>
-    <p>A free app that puts a live pixel-art scene behind your desktop icons: a valley, a lake, dunes, a city, a hill with a wolf. Each follows your own clock, so the sun crosses the sky, the lamps come on and the stars come out. Every pixel is drawn by code as it runs. No scene uses an image or a video, and there is no browser inside.</p>
+    <p>A free app that puts a live pixel-art scene behind your desktop icons: a valley, a lake, dunes, a city, a hill with a wolf, and two swords out of games. Each follows your own clock, so the sun crosses the sky, the lamps come on and the stars come out. Every pixel is drawn by code as it runs. No scene uses an image or a video, and there is no browser inside.</p>
 
     <h2>Which systems does it run on?</h2>
     <p>macOS 13 or later, on Apple silicon and Intel, and Windows 10 and 11.</p>
@@ -43,7 +43,7 @@ cd rust-wallpapers
 cargo run --release</code></pre>
 
     <h2>Is it kind to my battery?</h2>
-    <p>It is made to be. It draws fifteen frames a second, each in under a millisecond on an M1 Max, and nothing at all while windows cover it. The Mac app is 1.5 MB on disk. You can also pause it from its menu whenever you like.</p>
+    <p>It is made to be. It draws fifteen frames a second, each in 0.2 to 1.3 ms on an M1 Max, and nothing at all while windows cover it. The Mac app is 1.5 MB on disk. You can also pause it from its menu whenever you like.</p>
 
     <h2>Does it cover my icons?</h2>
     <p>No. It moves behind them, where your wallpaper is, and your desktop works as it always did.</p>
@@ -56,6 +56,9 @@ cargo run --release</code></pre>
 
     <h2>Is it from the Rust project?</h2>
     <p>No. It is made in Rust, the programming language, and that is all the name means. It is an independent project, not affiliated with the Rust Foundation.</p>
+
+    <h2>Are the game scenes official?</h2>
+    <p>No. Sword Plain is a fan’s homage to Xenoblade Chronicles, and Sword Grove to The Legend of Zelda: Breath of the Wild. They are drawn from scratch, and not made or approved by Nintendo or Monolith Soft.</p>
 
     <h2>Can I add a scene of my own?</h2>
     <p>Yes. It is open source, under the MIT licence. <a href="https://github.com/joaomelorodrigues/rust-wallpapers/blob/main/src/scenes.rs"><code>src/scenes.rs</code></a> lists the scenes, and each has a file of its own to learn from.</p>
