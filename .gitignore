@@ -2,3 +2,5 @@ target/
 dist/
 .DS_Store
 website/scenes.wasm
+# Local NAS deploy: the script has addresses of the network.
+scripts/deploy-portainer.sh
