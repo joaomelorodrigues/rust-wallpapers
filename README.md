@@ -1,5 +1,7 @@
 # Rust Wallpapers
 
+![Six of the scenes from dawn to night: Lavender Fields, Master Sword Pedestal, Lisbon, Coiled Sword Bonfire, Tokyo and Frostmourne](assets/readme.png)
+
 Live pixel-art wallpapers for Mac and Windows, made in [Rust](https://www.rust-lang.org/). They move
 behind your desktop icons, on your own clock: the sun crosses the sky, the lamps come on, the stars
 come out.
