@@ -126,7 +126,7 @@ footer a:hover { text-decoration: underline; }
 
 /* A scene on all of the first screen, and the window of the app beside the middle of it, where the swords are. */
 
-.hero { position: relative; z-index: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 600px; align-content: start; gap: 48px; min-height: max(780px, 100vh); min-height: max(780px, 100svh); padding: 136px max(32px, 50vw - 688px) 220px; background: linear-gradient(#17305f, #56709b 60%, #26383f); }
+.hero { position: relative; z-index: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 600px; align-content: start; gap: 48px; min-height: max(780px, 100vh); min-height: max(780px, 100svh); padding: 136px max(32px, 50vw - 688px) 220px; background: linear-gradient(#17463f, #3f8a70 60%, #1f4a26); }
 .hero > canvas { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
 /* For the words, whatever is behind them: some skies are as light as they are. */
 .hero::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgb(8 14 38 / .5), transparent 160px), linear-gradient(90deg, rgb(8 14 38 / .72), rgb(8 14 38 / .6) 36%, transparent 62%); mask: linear-gradient(#000 58%, transparent 84%); pointer-events: none; }

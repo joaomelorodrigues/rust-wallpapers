@@ -8,7 +8,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const views = {};
 /** The hour that a canvas has, by its id, where it is not the hour it is. */
 const hours = {};
-let chosen = "valley";
+let chosen = "grove";
 
 function tick() {
   const minutes = Math.floor(now() * 60);
@@ -115,7 +115,7 @@ function start() {
   const put = (canvas, id, options) => (views[canvas] = show(document.getElementById(canvas), id, { hour: hours[canvas], ...options }));
   put("sky", chosen, { pixel: whole });
   for (const { id } of SCENES) put(`card-${id}`, id, { pixel: 1 });
-  for (const id of ["plain", "grove"]) put(`game-${id}`, id, { pixel: 2 });
+  for (const id of ["grove", "plain"]) put(`game-${id}`, id, { pixel: 2 });
   for (const { id } of document.querySelectorAll(".hours canvas")) put(id, "city", { hour: () => Number(id.slice(3)), pixel: 2.5 });
 }
 // Without them the page keeps its quiet colours, and everything else still works.
