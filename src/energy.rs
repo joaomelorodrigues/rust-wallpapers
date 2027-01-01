@@ -65,6 +65,8 @@ const GRASS: u8 = PAINT + 28;
 const METAL: u8 = PAINT + 34;
 const LINE: u8 = PAINT + 40;
 const HILT: u8 = PAINT + 41;
+/// A Pelican, far off, crossing the ring.
+const PELICAN: &[&str] = &["......####......", "...##########...", "..############..", ".##############.", "################", "...###....###...", "....##....##...."];
 /// Water, drawn on every frame.
 const WATER: u8 = 0;
 
@@ -706,6 +708,27 @@ impl Scene for Energy {
                 let bend = (noise(x as f64 / 5. + now * 1.5, 5.) - 0.5) * tall * 0.05 * (1. - (x as f64 / half as f64).powi(2));
                 if let Some(i) = near(x, round(y + bend)) {
                     canvas.pixels[i] = pack(mix3(rgb(canvas.pixels[i]), PLASMA[1], there * 0.85));
+                }
+            }
+        }
+
+        // A Pelican comes in over the lake, the way they did on the first day.
+        let t = now % 38.;
+        if t < 12. {
+            let s = (floor / 220.).clamp(1.2, 2.);
+            let x = -28. + t / 12. * (wide + 56.);
+            let y = horizon as f64 * 0.36 + (t * 0.7).sin() * 3.;
+            let hull = lut[METAL as usize + 2];
+            for (j, row) in PELICAN.iter().enumerate() {
+                for (i, c) in row.bytes().enumerate() {
+                    if c != b'#' {
+                        continue;
+                    }
+                    for a in 0..round(s) {
+                        for b in 0..round(s) {
+                            canvas.put_in_sky(back, x + i as f64 * s + a as f64, y + j as f64 * s + b as f64, hull);
+                        }
+                    }
                 }
             }
         }

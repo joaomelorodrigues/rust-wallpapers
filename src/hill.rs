@@ -49,6 +49,12 @@ const WOLF: [&[&str]; 2] = [
     ],
 ];
 
+const RAVEN: [&[&str]; 3] = [
+    &[".#....##.", "..##.##..", "...###...", "..####...", "....##..."],
+    &[".........", "##.....##", "..#####..", "...###...", "....##..."],
+    &[".........", "...###...", "..#####..", ".##.##.#.", ".#.....##"],
+];
+
 pub struct Hill {
     stage: Stage,
     clouds: Streaks,
@@ -123,7 +129,9 @@ impl Scene for Hill {
         // It comes up in the evening, stays, and is a pale thing in the sky by day.
         let up = smooth(18., 21.5, h) + 1. - smooth(5., 9., h);
         let (cx, cy) = (round(w as f64 * 0.51), self.top.1 - round(canvas.height as f64 * mix(0.02, 0.12, up)));
-        let power = 0.16 + 0.84 * up;
+        let howl = (now + 5.) % 16.;
+        let swell = smooth(0., 1.8, howl) * (1. - smooth(2., 5., howl));
+        let power = 0.16 + 0.84 * up + 0.22 * night * swell;
         for (x, y, v) in &self.moon {
             let (px, py) = (cx + x, cy + y);
             if px < 0 || px >= w || py < 0 {
@@ -146,9 +154,28 @@ impl Scene for Hill {
         canvas.drift(&self.clouds, back, horizon - 26, now, [lut[CLOUD as usize + 4], lut[CLOUD as usize + 1]]);
         if night < 0.1 {
             canvas.birds(back, horizon - 40, now, lut[HILL as usize]);
+        } else if night > 0.5 && howl < 10. {
+            // The howl flushes ravens from the pines, one after another, across the moon.
+            for (i, rise) in [0.46, 0.37, 0.55, 0.42, 0.49, 0.34, 0.52].into_iter().enumerate() {
+                let n = i as f64;
+                let t = howl - 0.2 - n * 0.24;
+                if t < 0. {
+                    continue;
+                }
+                let x = (0.73 - t * 0.1) * w as f64;
+                let y = horizon as f64 * (1. - rise * (1. - (-t * 0.95).exp()) - t * 0.026) + (t * 4. + n).sin() * 3.;
+                let beat = [0, 1, 2, 1, 0, 1, 2, 1, 1, 1][(t * (7. + n * 0.32)) as usize % 10];
+                for (j, row) in RAVEN[beat].iter().enumerate() {
+                    for (k, c) in row.bytes().enumerate() {
+                        if c == b'#' {
+                            canvas.put_in_sky(back, x + k as f64, y + j as f64, lut[HILL as usize + 2]);
+                        }
+                    }
+                }
+            }
         }
         // It howls now and then, and more by night.
-        let howls = now % if night > 0.5 { 16. } else { 47. } > if night > 0.5 { 11. } else { 43. };
+        let howls = if night > 0.5 { howl < 5. } else { now % 47. > 43. };
         let (x, y) = (self.top.0 - 8, self.top.1 + 1);
         self.stage.draw(WOLF[howls as usize], x as f64, y as f64, HILL + 2);
     }

@@ -77,6 +77,8 @@ const MARK: u8 = PAINT + 41;
 const EYE: u8 = PAINT + 43;
 const CROW: u8 = PAINT + 45;
 const SMOKE: u8 = PAINT + 46;
+/// A griffin, far off, over the hill.
+const GRIFFIN: [&[&str]; 2] = [&["#.........#.", ".##.....##..", "..#######...", "...##.##....", "....#.#.....", ".....#......"], &["............", "##.......##.", ".#########..", "...##.##....", "....#.#.....", ".....#......"]];
 
 // The sword is measured from an official wallpaper with both of Geralt's swords, turned upright, in its pixels:
 // 0 is the top of the wolves' heads, and the middle. It is seen from near the guard there, so that the guard and
@@ -640,6 +642,28 @@ impl Scene for Witcher {
                 let px = x + bend * k * k * tall;
                 if px < wide {
                     canvas.put(px, y - i as f64 * (1. - bend * k * 0.25), lut[cell as usize]);
+                }
+            }
+        }
+
+        // A griffin crosses the sky, the way they do over Velen.
+        let t = now % 34.;
+        if t < 11. {
+            let s = (floor / 160.).clamp(1.6, 2.6);
+            let x = -28. + t / 11. * (wide + 56.);
+            let y = floor * 0.11 + (t * 0.8).sin() * 4.;
+            // By day a dark hide; by night the moon catches the wings.
+            let hide = pack(mix3([28., 26., 32.], [176., 190., 214.], night));
+            for (j, row) in GRIFFIN[(t * 6.) as usize & 1].iter().enumerate() {
+                for (i, c) in row.bytes().enumerate() {
+                    if c != b'#' {
+                        continue;
+                    }
+                    for a in 0..round(s) {
+                        for b in 0..round(s) {
+                            canvas.put_in_sky(back, x + i as f64 * s + a as f64, y + j as f64 * s + b as f64, hide);
+                        }
+                    }
                 }
             }
         }

@@ -144,5 +144,19 @@ impl Scene for Dunes {
                 }
             }
         }
+
+        // When the caravan stops, a fire keeps the night off.
+        let night = self.stage.night;
+        if night > 0.3 {
+            let x = wide * 0.2;
+            let y = self.crest[(round(x) as i32).clamp(0, w - 1) as usize] + 16.;
+            let flicker = 0.72 + 0.28 * (now * 8.4).sin() * (now * 12.1).cos();
+            self.stage.canvas.glow(x, y - 2., 20, [255., 130., 36.], night * flicker);
+            let flame = pack([255., 206., 92.]);
+            let ember = pack([232., 86., 28.]);
+            for (i, j, hot) in [(0., 0., false), (-1., -1., false), (1., -1., false), (0., -1., true), (0., -2., true), (0., -3., true), (-1., -2., true)] {
+                self.stage.canvas.put(x + i, y + j, if hot { flame } else { ember });
+            }
+        }
     }
 }

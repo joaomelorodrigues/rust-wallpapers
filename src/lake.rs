@@ -172,8 +172,31 @@ impl Scene for Lake {
 
         // It grazes for a while, then looks up again.
         let (x, y) = self.deer;
-        let pose = DEER[(now % 34. > 22.) as usize];
-        self.stage.draw(pose, x as f64, y as f64, GROUND + 1);
+        let t = now % 34.;
+        self.stage.draw(DEER[(t > 22.) as usize], x as f64, y as f64, GROUND + 1);
+
+        // A butterfly comes out of the reeds, rests on the deer's nose and flutters back.
+        if t < 15. {
+            let away = 1. - smooth(0., 6.5, t) + smooth(9., 15., t);
+            let flutter = (away * std::f64::consts::PI).sin();
+            let canvas = &mut self.stage.canvas;
+            let px = x as f64 + 3. - away * (w as f64 * 0.27).min(110.) + flutter * (t * 3.).sin() * 6.;
+            let py = mix(y as f64 - 21., canvas.height as f64, away) - flutter * (43. + (t * 4.).sin() * 6.);
+            if night > 0.5 {
+                canvas.glow(px, py, 5, [230., 220., 110.], 0.7 + 0.3 * (t * 4.).sin());
+            } else {
+                let open = (t * if away == 0. { 3. } else { 19. }).sin() > 0.;
+                let gold = pack([255., 202., 64.]);
+                for side in [-1., 1.] {
+                    canvas.put(px + side, py - 1., gold);
+                    if open {
+                        canvas.put(px + side * 2., py - 2., gold);
+                        canvas.put(px + side * 2., py - 1., pack([255., 116., 32.]));
+                    }
+                }
+                canvas.put(px, py, self.stage.lut[TREES as usize]);
+            }
+        }
         let colour = self.stage.lut[TREES as usize + 1];
         for (x, foot, tall) in &self.reeds {
             let lean = (noise(x / 40. - now * 0.6, 2.) - 0.35) * tall * 0.7;

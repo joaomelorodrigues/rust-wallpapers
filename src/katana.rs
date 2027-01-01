@@ -74,6 +74,8 @@ const STEEL: u8 = PAINT + 40;
 const BRASS: u8 = PAINT + 45;
 const CORD: u8 = PAINT + 47;
 const STONE: u8 = PAINT + 49;
+/// A fox, the one that finds you in the grass.
+const FOX: [&[&str]; 2] = [&["#......#.", "##....##.", ".######.", "##wwww##", ".##ww##.", ".#....#."], &["#......#.", "##....##.", ".######.", "##wwww##", ".##ww.#.", ".#....#."]];
 
 // The sword is measured in thousandths of its length, from the pommel down, on the one Jin holds in PlayStation's
 // picture of the game: the guard at 270, 98 wide, and the grip 39.
@@ -555,6 +557,29 @@ impl Scene for Katana {
                 for (i, c) in row.iter().enumerate() {
                     if *c == b'#' {
                         canvas.put(x + i as f64, y + j as f64, colour);
+                    }
+                }
+            }
+        }
+
+        // A fox comes through the pampas, looks, and is gone.
+        let t = now % 29.;
+        if t < 11. {
+            let k = (floor / 180.).clamp(1.3, 2.2);
+            let x = wide * 0.1 + t / 11. * wide * 0.26;
+            let y = floor * 0.84 - (t * 5.).sin().abs() * 3. * k;
+            let fur = pack(mix3([230., 120., 42.], [140., 78., 48.], night));
+            let chest = pack(mix3([244., 228., 196.], [168., 150., 128.], night));
+            for (j, row) in FOX[(t * 5.) as usize & 1].iter().enumerate() {
+                for (i, c) in row.bytes().enumerate() {
+                    if c == b'.' {
+                        continue;
+                    }
+                    let colour = if c == b'w' { chest } else { fur };
+                    for a in 0..round(k) {
+                        for b in 0..round(k) {
+                            canvas.put(x + i as f64 * k + a as f64, y + j as f64 * k + b as f64, colour);
+                        }
                     }
                 }
             }

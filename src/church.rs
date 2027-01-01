@@ -71,6 +71,9 @@ const MATERIA: u8 = PAINT + 50;
 const LEAD: u8 = PAINT + 51;
 const DARK: u8 = PAINT + 52;
 
+/// A white bird that crosses the hole in the roof: wings up, then down.
+const DOVE: [&[&str]; 2] = [&["#...#", ".###.", "#####", "..#.."], &["#####", ".###.", "#.#.#", "..#.."]];
+
 /// Glass: cream, yellow, pink, red, green and blue. The sky of the hour shines through it.
 const GLASS: [Rgb; 6] = [[1.05, 1., 0.84], [1.08, 0.88, 0.4], [1.06, 0.6, 0.72], [0.9, 0.3, 0.46], [0.5, 0.86, 0.52], [0.44, 0.7, 0.98]];
 
@@ -797,6 +800,27 @@ impl Scene for Church {
                 let x = cx + (hash(n, 72.) - 0.5) * floor * 0.9 + (now * 0.5 + n * 1.7).sin() * 7. * k;
                 let y = floor * (0.95 - hash(n, 73.) * 0.12 - life * 0.55);
                 canvas.glow(x, y, 4, [90., 240., 160.], (life * PI).sin() * lamps * 0.9);
+            }
+        }
+
+        // A dove comes in through the broken roof, crosses the light, and is gone.
+        let t = now % 21.;
+        if t < 6.5 {
+            let s = (k * 2.).max(1.6);
+            let x = cx - floor * 0.42 + t * floor * 0.13;
+            let y = floor * (0.61 + 0.015 * (t * 1.6).sin());
+            let colour = pack(mix3([255., 252., 244.], [210., 220., 236.], night));
+            for (j, row) in DOVE[(t * 8.) as usize & 1].iter().enumerate() {
+                for (i, c) in row.bytes().enumerate() {
+                    if c != b'#' {
+                        continue;
+                    }
+                    for a in 0..round(s) {
+                        for b in 0..round(s) {
+                            canvas.put(x + i as f64 * s + a as f64, y + j as f64 * s + b as f64, colour);
+                        }
+                    }
+                }
             }
         }
     }

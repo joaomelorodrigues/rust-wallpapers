@@ -654,6 +654,15 @@ impl Scene for Frost {
         }
 
         self.dust[1].draw(canvas, now, blown);
+        // A soul torn loose circles the blade, the way Frostmourne takes them.
+        let turn = now * 0.55;
+        let (sx, sy) = (x + turn.cos() * tall * 0.34, y - tall * 0.5 + turn.sin() * tall * 0.16);
+        canvas.glow(sx, sy, round(tall * 0.12).max(6), [90., 200., 240.], 0.85 + 0.2 * (now * 1.4).sin());
+        let soul = lut[(RUNE + 1) as usize];
+        let mist = pack([180., 230., 255.]);
+        for (i, j) in [(0., 0.), (1., 0.), (-1., 0.), (0., 1.), (0., -1.), (1., 1.), (-1., 1.), (0., 2.), (0., -2.), (2., 0.), (-2., 0.)] {
+            canvas.put(sx + i, sy + j, if i.abs() + j.abs() < 1.5 { soul } else { mist });
+        }
         // Snow close by is long and fast.
         for i in 0..round(wide / 9.) {
             let n = i as f64;

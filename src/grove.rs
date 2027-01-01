@@ -199,9 +199,14 @@ const PRINCESS: Sprite = &[
     ".....s.....", "...sss.....", "..s..sss...", ".....s..s..", "...sss.....", "..ss.sss...",
 ];
 const MUSHROOM: Sprite = &["..mmm..", ".mmnmm.", "mmmmmmm", "...n...", "...n..."];
-const FAIRY_WINGS: [Sprite; 2] = [
-    &["......fF.", ".....fFF.", "....WfF..", "....Wf...", "..WW.....", ".WWWWff..", ".WWWWFFf.", "..WW..F.."],
-    &[".........", ".........", "......ff.", "....WfFF.", "..WWWfF..", ".WWWWf...", ".WWWWfFf.", "..WW..f.."],
+const FAIRY_BODY: Sprite = &[".WW.", "WWWW", "WWWW", ".WW."];
+const LEFT_WING: [Sprite; 2] = [
+    &["Ff....", "FFf...", ".Fff..", "..ff..", "...f..", ".fff..", "fFF...", ".F...."],
+    &["......", "......", "ff....", "FFf...", ".Fff..", "..ff..", "fFf...", ".f...."],
+];
+const RIGHT_WING: [Sprite; 2] = [
+    &["....fF", "...fFF", "..ffF.", "..ff..", "..f...", "..fff.", "...FFf", "....F."],
+    &["......", "......", "....ff", "...fFF", "..ffF.", "..ff..", "...fFf", "....f."],
 ];
 const BLUPEE_SITS: Sprite = &[
     "..a.......a..", "..av.....va..", "..va.....av..", "..av.....va..", "...va...av...", "...v.....v...", "...ccccccc...", "..cccccccC...",
@@ -775,10 +780,28 @@ impl Scene for Grove {
         // Fairies: one by day, more once it is dark.
         for i in 0..if lamps > 0.5 { 4 } else { 1 } {
             let n = i as f64;
-            let x = mid(0.) + ((now * 0.21 + n * 1.9).sin() * 0.2 + (now * 0.57 + n).sin() * 0.05) * self.unit;
-            let y = stand - floor * (0.17 + 0.1 * (now * 0.33 + n * 2.7).sin() + 0.02 * (now * 1.7 + n).sin());
+            let across = |t: f64| (t * 0.21 + n * 1.9).sin() * 0.2 + (t * 0.57 + n).sin() * 0.05;
+            let height = |t: f64| stand - floor * (0.17 + 0.1 * (t * 0.33 + n * 2.7).sin() + 0.02 * (t * 1.7 + n).sin());
+            let (x, y) = (mid(across(now)), height(now));
+            // A few motes hang where she was, then fall away.
+            for j in 0..5 {
+                let age = (now * 0.8 + j as f64 * 0.2 + n * 0.37).fract();
+                let t = now - age * 1.25;
+                canvas.glow(mid(across(t)), height(t) + age * age * 15. * k, 2, [255., 210., 120.], 1. - age);
+            }
             canvas.glow(x, y, round(17. * k), [220., 120., 200.], 0.55);
-            draw(canvas, lut, FAIRY_WINGS[(now * 6. + n) as usize & 1], x, y + 5. * k, k * 1.4, f64::MAX);
+            // Wings trail the flight. Both show while she hovers at a turn.
+            let dx = across(now + 0.1) - across(now - 0.1);
+            let beat = (now * (6. + n * 0.37) + n) as usize & 1;
+            let size = k * 1.4;
+            let foot = y + 2. * size;
+            if dx > -0.0015 {
+                draw(canvas, lut, LEFT_WING[beat], x - 3. * size, foot, size, f64::MAX);
+            }
+            if dx < 0.0015 {
+                draw(canvas, lut, RIGHT_WING[beat], x + 3. * size, foot, size, f64::MAX);
+            }
+            draw(canvas, lut, FAIRY_BODY, x, foot, size, f64::MAX);
         }
 
         // The Deku Tree's petals come down through the light, and at night there are fireflies too.

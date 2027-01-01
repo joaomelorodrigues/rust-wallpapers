@@ -55,6 +55,8 @@ const IRON: u8 = PAINT + 30;
 const GLASS: u8 = PAINT + 33;
 const NAIL: u8 = PAINT + 35;
 const LINE: u8 = PAINT + 40;
+/// A small bug of the city, walking in the rain.
+const BUG: [&[&str]; 2] = [&["..###..", ".#www#.", "#######", ".#####.", ".##.##.", ".#...#."], &["..###..", ".#www#.", "#######", ".#####.", "..###..", ".#...#."]];
 
 // The nail as on the cover of the game, turned upright: 0 is where the grip goes in, 1000 the point.
 const BLADE: Shape = &[(-58., 28.), (65., -35.), (60., 60.), (36., 440.), (0., 1000.), (-57., 590.), (-92., 320.), (-118., 125.)];
@@ -719,6 +721,29 @@ impl Scene for Nail {
             let x = self.foot.0 as f64 + (hash(n, turn + 63.) * 1.4 - 0.8) * half;
             for j in 0..2 {
                 canvas.put(x, (y - j) as f64, lut[NAIL as usize + 4]);
+            }
+        }
+
+        // A small bug walks the wet stones, cloak dark, mask pale.
+        let t = now % 24.;
+        if t < 16. {
+            let s = (k * 2.8).max(2.2);
+            let x = w as f64 * 0.1 + t / 16. * w as f64 * 0.28;
+            let y = self.ground as f64 + 28. * k;
+            let cloak = pack([18., 22., 36.]);
+            let mask = pack([236., 232., 220.]);
+            for (j, row) in BUG[(t * 6.) as usize & 1].iter().enumerate() {
+                for (i, c) in row.bytes().enumerate() {
+                    if c == b'.' {
+                        continue;
+                    }
+                    let colour = if c == b'w' { mask } else { cloak };
+                    for a in 0..round(s) {
+                        for b in 0..round(s) {
+                            canvas.put(x + i as f64 * s + a as f64, y + j as f64 * s + b as f64, colour);
+                        }
+                    }
+                }
             }
         }
     }

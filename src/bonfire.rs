@@ -207,6 +207,8 @@ fn relic(stage: &mut Stage, relic: &Relic) {
 }
 
 const SKULL: [&str; 7] = [".####+.", "#####++", "#--#--+", "#--#--+", "+##-##.", ".#+#+..", ".-#-+.."];
+/// Someone who sat down at the fire and stayed.
+const REST: [&str; 9] = ["...##...", "..####..", ".######.", "..####..", "...##...", "..####..", ".##..##.", ".#....#.", ".#....#."];
 
 /// Still pixels that something lights up, and how much.
 type Light = Vec<(usize, f64)>;
@@ -637,6 +639,26 @@ impl Scene for Bonfire {
             canvas.put(px, life * deep, lut[(FLAKE + (near < 0.6) as u8) as usize]);
             if near > 0.85 {
                 canvas.put(px + 1., life * deep, lut[FLAKE as usize]);
+            }
+        }
+
+        // A hollow sits by the fire. Now and then the head lifts, as if it heard something.
+        let k = (floor / 150.).clamp(1.6, 2.6);
+        let (px, py) = (x - floor * 0.24, stand - floor * 0.04);
+        let lift = if now % 17. > 14. { -k } else { 0. };
+        let ash = lut[(BONE + 1) as usize];
+        let bone = lut[BONE as usize];
+        for (j, row) in REST.iter().enumerate() {
+            for (i, c) in row.bytes().enumerate() {
+                if c != b'#' {
+                    continue;
+                }
+                let colour = if j < 4 { bone } else { ash };
+                for a in 0..round(k) {
+                    for b in 0..round(k) {
+                        canvas.put(px + i as f64 * k + a as f64, py + j as f64 * k + b as f64 + if j < 4 { lift } else { 0. }, colour);
+                    }
+                }
             }
         }
     }

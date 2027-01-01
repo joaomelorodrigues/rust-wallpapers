@@ -677,5 +677,21 @@ impl Scene for Tokyo {
                 canvas.put(x + 1., y, lut[BLOOM as usize + 1]);
             }
         }
+
+        // Crows over the city while the day lasts, above Fuji and the roofs.
+        let Stage { canvas, lut, now, night, .. } = &mut self.stage;
+        if *night < 0.2 {
+            let ink = lut[FRAME as usize];
+            let wide = canvas.width as f64;
+            for b in 0..5 {
+                let n = b as f64;
+                let x = (*now * 11. + n * 42.) % (wide + 40.) - 20.;
+                let y = 52. + (n - 2.).abs() * 7. + (*now * 0.7 + n).sin() * 3.;
+                let up = if (*now * 7. + n).sin() > 0. { -2. } else { 0. };
+                for (i, j) in [(-3., up), (-2., 0.), (-1., 0.), (0., 0.), (1., 0.), (2., 0.), (3., up)] {
+                    canvas.put(x + i, y + j, ink);
+                }
+            }
+        }
     }
 }

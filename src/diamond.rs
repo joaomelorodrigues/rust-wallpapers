@@ -105,6 +105,8 @@ const POPPY: &[&str] = &["..cd.", ".cddc", "ccdcd", "cdccd", ".cdc.", "..b..", "
 const DANDELION: &[&str] = &[".ee.", "eefe", "efee", ".ef.", ".bb.", "abb.", ".bba", ".ab."];
 const TUFT: &[&str] = &["..b....b.", "b.b..b.b.", "b.bb.b.b.", ".bab.bbb.", ".babbbab.", ".bababab."];
 const TORCH: &[&str] = &["gi", "hi", "gi", "gh", "gi", "hi", "gi", "gi"];
+/// A chicken, walking, then pecking.
+const HEN: [&[&str]; 2] = [&["..rr..", ".wwww.", "wwwwww", ".wwww.", "..w.w."], &["..rr..", ".wwww.", "wwwww.", ".www..", "..w.w."]];
 
 // Kinds of block; what is over 0 is solid. Less one, they are places in RAMPS.
 const GRASS: u8 = 1;
@@ -594,6 +596,28 @@ impl Scene for Diamond {
             if v > 0. {
                 let v = (v * 3.).ceil() / 3. * mix(70., 46., night);
                 canvas.add(*i as usize, [v, v, v]);
+            }
+        }
+
+        // A chicken wanders the near grass, pecks, and goes on. At night it stays put.
+        let k = (unit / 180.).clamp(1.3, 2.2);
+        let walk = if lamps > 0.5 { 0.18 } else { (now * 0.035) % 1. };
+        let peck = lamps < 0.5 && (now % 5.) < 0.7;
+        let x = wide * (0.12 + walk * 0.2);
+        let y = canvas.height as f64 - 28. * k;
+        let white = pack(mix3([252., 252., 248.], [176., 180., 196.], night));
+        let comb = pack([220., 48., 40.]);
+        for (j, row) in HEN[peck as usize].iter().enumerate() {
+            for (i, c) in row.bytes().enumerate() {
+                if c == b'.' {
+                    continue;
+                }
+                let colour = if c == b'r' { comb } else { white };
+                for a in 0..round(k) {
+                    for b in 0..round(k) {
+                        canvas.put(x + i as f64 * k + a as f64, y + j as f64 * k + b as f64, colour);
+                    }
+                }
             }
         }
     }

@@ -55,6 +55,12 @@ const LINE: u8 = PAINT + 13;
 const WRECK: u8 = PAINT + 14;
 const FLOWER: u8 = PAINT + 19;
 
+/// A Nopon, round as they are, hopping to the right.
+const NOPON: [&[&str]; 2] = [
+    &["..oooo..", ".o#yy#o.", "oy####yo", "oy#yy#yo", ".oooooo.", "..o..o.."],
+    &["..oooo..", ".o#yy#o.", "oy####yo", "oy#yy#yo", ".oooooo.", ".o....o."],
+];
+
 /// The sword in 460 by 840, painted in this order: what comes later covers what came before.
 const PARTS: [(u8, Shape); 15] = [
     // The copper back, its shade first.
@@ -302,6 +308,31 @@ impl Scene for Plain {
                 let (x, y) = (hash(i, 32.) * wide + sway, tall - 16. - hash(i, 33.) * 40. - life * 70.);
                 let power = (life * std::f64::consts::PI).sin() * lamps;
                 self.stage.canvas.glow(x, y, 3, [70., 230., 190.], power);
+            }
+        }
+
+        // A Nopon hops across the plain, now and then, the way they do.
+        let t = now % 36.;
+        if t < 14. {
+            let k = (self.stage.canvas.height as f64 / 180.).clamp(1.5, 2.6);
+            let x = -16. + t / 14. * (wide + 32.);
+            let hop = (t * 7.).sin().abs() * 7. * k;
+            let y = horizon as f64 + 18. - hop;
+            let rows = NOPON[(t * 7.) as usize & 1];
+            let fur = pack(mix3([240., 176., 64.], [140., 96., 44.], night));
+            let eye = pack([36., 24., 16.]);
+            for (j, row) in rows.iter().enumerate() {
+                for (i, c) in row.bytes().enumerate() {
+                    if c == b'.' {
+                        continue;
+                    }
+                    let colour = if c == b'#' { eye } else { fur };
+                    for a in 0..round(k) {
+                        for b in 0..round(k) {
+                            self.stage.canvas.put(x + i as f64 * k + a as f64, y + j as f64 * k + b as f64, colour);
+                        }
+                    }
+                }
             }
         }
     }
